@@ -32,3 +32,13 @@ export async function updateInvoiceStatus(id, payload) {
   const response = await apiClient.patch(`/invoices/${id}/status`, payload);
   return response.data;
 }
+
+export async function updateInvoice(id, payload) {
+  const response = await apiClient.patch(`/invoices/${id}`, payload);
+  return response.data;
+}
+
+export async function deleteInvoice(id) {
+  const response = await apiClient.delete(`/invoices/${id}`);
+  return response.data;
+}

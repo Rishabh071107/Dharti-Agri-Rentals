@@ -124,3 +124,40 @@ export async function updateInvoiceStatus(req, res, next) {
     return next(err);
   }
 }
+
+export async function updateInvoice(req, res, next) {
+  try {
+    const updated = await invoiceService.updateInvoice({
+      id: req.params.id,
+      payload: req.body,
+      user: req.user,
+      ipAddress: req.ip,
+    });
+
+    return sendSuccess(res, {
+      status: 200,
+      message: 'Invoice updated successfully',
+      data: updated,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function deleteInvoice(req, res, next) {
+  try {
+    const deleted = await invoiceService.deleteInvoice({
+      id: req.params.id,
+      user: req.user,
+      ipAddress: req.ip,
+    });
+
+    return sendSuccess(res, {
+      status: 200,
+      message: 'Invoice deleted successfully',
+      data: deleted,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}

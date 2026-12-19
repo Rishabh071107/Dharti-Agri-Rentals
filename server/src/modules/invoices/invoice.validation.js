@@ -70,3 +70,13 @@ export const updateInvoiceStatusSchema = z.object({
   status: z.enum(INVOICE_STATUS_VALUES),
   reason: z.string().trim().max(500).optional(),
 });
+
+export const updateInvoiceSchema = z.object({
+  discount: decimalNumber.nonnegative('Discount cannot be negative').optional(),
+  taxRate: decimalNumber
+    .min(0, 'Tax rate cannot be negative')
+    .max(100, 'Tax rate cannot exceed 100%')
+    .optional(),
+  dueDate: z.string().datetime({ offset: true }).or(z.string().date()).nullable().optional(),
+  notes: z.string().trim().max(1000).nullable().optional(),
+});

@@ -429,3 +429,131 @@ export async function updateInvoiceStatus({ id, status, reason, user, ipAddress 
     return updated;
   });
 }
+
+export async function updateInvoice({ id, payload, user, ipAddress }) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.invoice.findUnique({
+      where: { id },
+      include: { items: true },
+    });
+
+    if (!existing) {
+      throw new AppError('Invoice not found', 404);
+    }
+
+    if (!['DRAFT', 'ISSUED'].includes(existing.status) || Number(existing.paidAmount) > 0) {
+      throw new AppError(
+        'Only unpaid DRAFT or ISSUED invoices can be edited',
+        409
+      );
+    }
+
+    const subtotal = roundCurrency(existing.subtotal);
+    const discount =
+      payload.discount !== undefined ? roundCurrency(payload.discount) : roundCurrency(existing.discount);
+
+    if (discount > subtotal) {
+      throw new AppError('Discount cannot exceed invoice subtotal', 400);
+    }
+
+    const taxRate =
+      payload.taxRate !== undefined ? roundCurrency(payload.taxRate) : roundCurrency(existing.taxRate);
+    const taxableAmount = roundCurrency(subtotal - discount);
+    const taxAmount = roundCurrency((taxableAmount * taxRate) / 100);
+    const totalAmount = roundCurrency(taxableAmount + taxAmount);
+
+    const updated = await tx.invoice.update({
+      where: { id },
+      data: {
+        discount: toFixedMoney(discount),
+        taxRate: toFixedMoney(taxRate),
+        taxAmount: toFixedMoney(taxAmount),
+        totalAmount: toFixedMoney(totalAmount),
+        balanceAmount: toFixedMoney(totalAmount),
+        dueDate:
+          payload.dueDate === undefined
+            ? existing.dueDate
+            : payload.dueDate
+              ? new Date(payload.dueDate)
+              : null,
+        notes: payload.notes === undefined ? existing.notes : payload.notes,
+      },
+      include: {
+        items: true,
+        createdBy: {
+          select: { id: true, name: true, role: true },
+        },
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        action: 'INVOICE_UPDATED',
+        entityType: 'Invoice',
+        entityId: updated.id,
+        oldValue: {
+          discount: existing.discount.toString(),
+          taxRate: existing.taxRate.toString(),
+          totalAmount: existing.totalAmount.toString(),
+          dueDate: existing.dueDate,
+          notes: existing.notes,
+        },
+        newValue: {
+          discount: updated.discount.toString(),
+          taxRate: updated.taxRate.toString(),
+          totalAmount: updated.totalAmount.toString(),
+          dueDate: updated.dueDate,
+          notes: updated.notes,
+        },
+        ipAddress: ipAddress || null,
+      },
+    });
+
+    return updated;
+  });
+}
+
+export async function deleteInvoice({ id, user, ipAddress }) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.invoice.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        invoiceNumber: true,
+        jobId: true,
+        totalAmount: true,
+        paidAmount: true,
+      },
+    });
+
+    if (!existing) {
+      throw new AppError('Invoice not found', 404);
+    }
+
+    if (Number(existing.paidAmount) > 0) {
+      throw new AppError('Cannot delete an invoice that already has recorded payments', 409);
+    }
+
+    await tx.invoice.delete({
+      where: { id },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        action: 'INVOICE_DELETED',
+        entityType: 'Invoice',
+        entityId: existing.id,
+        oldValue: {
+          invoiceNumber: existing.invoiceNumber,
+          jobId: existing.jobId,
+          totalAmount: existing.totalAmount.toString(),
+        },
+        ipAddress: ipAddress || null,
+      },
+    });
+
+    return { id: existing.id, invoiceNumber: existing.invoiceNumber };
+  });
+}

@@ -268,4 +268,61 @@ describe('Phase B1 — Invoice Management', () => {
     assert.equal(summaryRes.status, 200);
     assert.ok(Number(summaryRes.body.data.totalInvoiced) >= 8175);
   });
+
+  it('allows OWNER/MANAGER to edit and delete unpaid invoices while blocking FARMER', async () => {
+    const genRes = await api('/invoices/generate/b1-test-job-004', {
+      method: 'POST',
+      token: tokens.MANAGER,
+      body: {
+        jobContext: {
+          jobNumber: 'JOB-2026-004',
+          farmerId: users.FARMER_ONE.id,
+          farmerUserId: users.FARMER_ONE.id,
+          farmerName: 'Ramesh Farmer',
+          machineryName: 'Sonalika DI 745',
+          status: 'VERIFIED',
+          completedArea: 2.0,
+          areaUnit: 'ACRE',
+          unitRate: 1000,
+        },
+      },
+    });
+    assert.equal(genRes.status, 201);
+    const invId = genRes.body.data.id;
+
+    // FARMER cannot edit or delete
+    const farmerEdit = await api(`/invoices/${invId}`, {
+      method: 'PATCH',
+      token: tokens.FARMER_ONE,
+      body: { discount: 100 },
+    });
+    assert.equal(farmerEdit.status, 403);
+
+    const farmerDelete = await api(`/invoices/${invId}`, {
+      method: 'DELETE',
+      token: tokens.FARMER_ONE,
+    });
+    assert.equal(farmerDelete.status, 403);
+
+    // MANAGER can edit discount/tax/notes and backend recalculates totalAmount
+    const editRes = await api(`/invoices/${invId}`, {
+      method: 'PATCH',
+      token: tokens.MANAGER,
+      body: { discount: 200, taxRate: 10, notes: 'Updated discount' },
+    });
+    assert.equal(editRes.status, 200);
+    // 2000 - 200 = 1800 + 10% (180) = 1980
+    assert.equal(Number(editRes.body.data.totalAmount), 1980);
+    assert.equal(Number(editRes.body.data.balanceAmount), 1980);
+
+    // OWNER can delete unpaid invoice
+    const deleteRes = await api(`/invoices/${invId}`, {
+      method: 'DELETE',
+      token: tokens.OWNER,
+    });
+    assert.equal(deleteRes.status, 200);
+
+    const fetchDeleted = await api(`/invoices/${invId}`, { token: tokens.OWNER });
+    assert.equal(fetchDeleted.status, 404);
+  });
 });

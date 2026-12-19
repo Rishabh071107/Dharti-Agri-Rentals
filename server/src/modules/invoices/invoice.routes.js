@@ -9,6 +9,7 @@ import {
   generateInvoiceParamSchema,
   invoiceIdParamSchema,
   listInvoicesQuerySchema,
+  updateInvoiceSchema,
   updateInvoiceStatusSchema,
 } from './invoice.validation.js';
 
@@ -62,6 +63,20 @@ router.patch(
   authorize(ROLES.OWNER, ROLES.MANAGER),
   validate({ params: invoiceIdParamSchema, body: updateInvoiceStatusSchema }),
   invoiceController.updateInvoiceStatus
+);
+
+router.patch(
+  '/:id',
+  authorize(ROLES.OWNER, ROLES.MANAGER),
+  validate({ params: invoiceIdParamSchema, body: updateInvoiceSchema }),
+  invoiceController.updateInvoice
+);
+
+router.delete(
+  '/:id',
+  authorize(ROLES.OWNER, ROLES.MANAGER),
+  validate({ params: invoiceIdParamSchema }),
+  invoiceController.deleteInvoice
 );
 
 export default router;

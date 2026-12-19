@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, FilePlus2, FileText, IndianRupee, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Eye, FilePlus2, FileText, IndianRupee, AlertCircle, CheckCircle2, Pencil, Trash2 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   Input,
   Pagination,
   SearchInput,
@@ -13,7 +14,7 @@ import {
   Table,
 } from '../../../components/ui';
 import { useAuth } from '../../../context/AuthContext';
-import { getInvoices, getInvoiceSummary } from '../invoiceApi';
+import { deleteInvoice, getInvoices, getInvoiceSummary } from '../invoiceApi';
 import {
   formatCurrency,
   formatDate,
@@ -22,6 +23,7 @@ import {
   INVOICE_STATUS_OPTIONS,
 } from '../invoiceUtils';
 import GenerateInvoiceModal from '../components/GenerateInvoiceModal';
+import EditInvoiceModal from '../components/EditInvoiceModal';
 
 export default function InvoicesPage() {
   const { user } = useAuth();
@@ -36,6 +38,9 @@ export default function InvoicesPage() {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isGenerateOpen, setIsGenerateOpen] = useState(false);
+  const [editingInvoice, setEditingInvoice] = useState(null);
+  const [deletingInvoice, setDeletingInvoice] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [filters, setFilters] = useState({
     search: '',
@@ -85,6 +90,23 @@ export default function InvoicesPage() {
       page: 1,
       limit: 10,
     });
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deletingInvoice) return;
+    setDeleting(true);
+    setError('');
+    try {
+      await deleteInvoice(deletingInvoice.id);
+      setSuccessMessage(`Invoice ${deletingInvoice.invoiceNumber} deleted.`);
+      setDeletingInvoice(null);
+      loadData();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete invoice');
+      setDeletingInvoice(null);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const columns = [
@@ -153,16 +175,46 @@ export default function InvoicesPage() {
     {
       key: 'actions',
       header: 'Actions',
-      render: (row) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate(`${basePath}/${row.id}`)}
-          title="View invoice details"
-        >
-          <Eye size={15} /> View
-        </Button>
-      ),
+      render: (row) => {
+        const canEditRow =
+          canGenerate && ['DRAFT', 'ISSUED'].includes(row.status) && Number(row.paidAmount) === 0;
+        const canDeleteRow = canGenerate && Number(row.paidAmount) === 0;
+
+        return (
+          <div className="flex items-center gap-xs">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate(`${basePath}/${row.id}`)}
+              title="View invoice details"
+            >
+              <Eye size={15} /> View
+            </Button>
+            {canGenerate && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={!canEditRow}
+                  onClick={() => setEditingInvoice(row)}
+                  title={canEditRow ? 'Edit invoice' : 'Only unpaid Draft/Issued invoices can be edited'}
+                >
+                  <Pencil size={15} /> Edit
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={!canDeleteRow}
+                  onClick={() => setDeletingInvoice(row)}
+                  title={canDeleteRow ? 'Delete invoice' : 'Cannot delete invoice with payments'}
+                >
+                  <Trash2 size={15} /> Delete
+                </Button>
+              </>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -266,14 +318,38 @@ export default function InvoicesPage() {
       </Card>
 
       {canGenerate && (
-        <GenerateInvoiceModal
-          isOpen={isGenerateOpen}
-          onClose={() => setIsGenerateOpen(false)}
-          onCreated={(created) => {
-            setSuccessMessage(`Invoice ${created.invoiceNumber} generated successfully.`);
-            loadData();
-          }}
-        />
+        <>
+          <GenerateInvoiceModal
+            isOpen={isGenerateOpen}
+            onClose={() => setIsGenerateOpen(false)}
+            onCreated={(created) => {
+              setSuccessMessage(`Invoice ${created.invoiceNumber} generated successfully.`);
+              loadData();
+            }}
+          />
+          <EditInvoiceModal
+            invoice={editingInvoice}
+            onClose={() => setEditingInvoice(null)}
+            onUpdated={(updated) => {
+              setSuccessMessage(`Invoice ${updated.invoiceNumber} updated successfully.`);
+              loadData();
+            }}
+          />
+          <ConfirmDialog
+            isOpen={Boolean(deletingInvoice)}
+            title="Delete Invoice"
+            message={
+              deletingInvoice
+                ? `Are you sure you want to delete invoice ${deletingInvoice.invoiceNumber}? This action will be recorded in the audit log.`
+                : ''
+            }
+            confirmLabel="Delete"
+            variant="danger"
+            loading={deleting}
+            onCancel={() => setDeletingInvoice(null)}
+            onConfirm={handleDeleteConfirm}
+          />
+        </>
       )}
     </DashboardLayout>
   );

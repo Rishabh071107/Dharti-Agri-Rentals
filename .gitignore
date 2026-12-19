@@ -32,3 +32,6 @@ prisma/dev.db*
 Thumbs.db
 .vscode/
 .idea/
+
+# Uploaded runtime files
+server/uploads/

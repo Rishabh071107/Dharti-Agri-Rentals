@@ -9,6 +9,13 @@ import bookingRoutes from '../modules/bookings/booking.routes.js';
 import schedulingRoutes from '../modules/scheduling/scheduling.routes.js';
 import jobRoutes from '../modules/jobs/job.routes.js';
 import operationsRoutes from '../modules/operations/operations.routes.js';
+import invoiceRoutes from '../modules/invoices/invoice.routes.js';
+import paymentRoutes from '../modules/payments/payment.routes.js';
+import maintenanceRoutes from '../modules/maintenance/maintenance.routes.js';
+import fuelRoutes from '../modules/fuel/fuel.routes.js';
+import payrollRoutes from '../modules/payroll/payroll.routes.js';
+import subsidyRoutes from '../modules/subsidies/subsidy.routes.js';
+import analyticsRoutes from '../modules/analytics/analytics.routes.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
 
 const router = Router();
@@ -42,5 +49,12 @@ router.use('/bookings', bookingRoutes);
 router.use('/scheduling', schedulingRoutes);
 router.use('/jobs', jobRoutes);
 router.use('/operations', operationsRoutes);
+router.use('/invoices', invoiceRoutes);
+router.use('/payments', paymentRoutes);
+router.use('/maintenance', maintenanceRoutes);
+router.use('/fuel', fuelRoutes);
+router.use('/payroll', payrollRoutes);
+router.use('/subsidies', subsidyRoutes);
+router.use('/analytics', analyticsRoutes);
 
 export default router;

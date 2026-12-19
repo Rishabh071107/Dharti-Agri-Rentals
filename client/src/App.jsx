@@ -18,6 +18,19 @@ import OperationalDashboardPage from './pages/dashboard/OperationalDashboardPage
 import DashboardLayout from './components/layout/DashboardLayout';
 import { Card, Badge, Loader } from './components/ui';
 import { ROLES, getDashboardRouteForRole } from './config/navigation';
+import InvoicesPage from './features/invoices/pages/InvoicesPage';
+import InvoiceDetailPage from './features/invoices/pages/InvoiceDetailPage';
+import PaymentsPage from './features/payments/pages/PaymentsPage';
+import PaymentDetailPage from './features/payments/pages/PaymentDetailPage';
+import MaintenancePage from './features/maintenance/pages/MaintenancePage';
+import MaintenanceDetailPage from './features/maintenance/pages/MaintenanceDetailPage';
+import FuelPage from './features/fuel/pages/FuelPage';
+import PayrollPage from './features/payroll/pages/PayrollPage';
+import PayrollDetailPage from './features/payroll/pages/PayrollDetailPage';
+import SubsidiesPage from './features/subsidies/pages/SubsidiesPage';
+import SubsidyDetailPage from './features/subsidies/pages/SubsidyDetailPage';
+import OwnerDashboardPage from './features/analytics/pages/OwnerDashboardPage';
+import ManagerDashboardPage from './features/analytics/pages/ManagerDashboardPage';
 
 function RoleHomeRedirect() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -67,7 +80,7 @@ export default function App() {
             path="/owner/dashboard"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
-                <OperationalDashboardPage title="Owner Overview" />
+                <OwnerDashboardPage />
               </ProtectedRoute>
             }
           />
@@ -136,6 +149,110 @@ export default function App() {
             }
           />
           <Route
+            path="/owner/reports"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <OwnerDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/finance"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <InvoicesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/invoices"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <InvoicesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/invoices/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <InvoiceDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/payments"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <PaymentsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/payments/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <PaymentDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/maintenance"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <MaintenancePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/maintenance/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <MaintenanceDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/fuel"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <FuelPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/payroll"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <PayrollPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/payroll/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <PayrollDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/subsidies"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <SubsidiesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/subsidies/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <SubsidyDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/owner/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
@@ -147,7 +264,7 @@ export default function App() {
             path="/manager/dashboard"
             element={
               <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
-                <OperationalDashboardPage title="Manager Overview" />
+                <ManagerDashboardPage />
               </ProtectedRoute>
             }
           />
@@ -216,6 +333,94 @@ export default function App() {
             }
           />
           <Route
+            path="/manager/invoices"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <InvoicesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/invoices/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <InvoiceDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/payments"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <PaymentsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/payments/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <PaymentDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/maintenance"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <MaintenancePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/maintenance/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <MaintenanceDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/fuel"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <FuelPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/payroll"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <PayrollPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/payroll/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <PayrollDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/subsidies"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <SubsidiesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/subsidies/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <SubsidyDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/manager/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
@@ -236,6 +441,30 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
                 <OperatorDashboardPage historyOnly />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operator/fuel"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
+                <FuelPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operator/payroll"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
+                <PayrollPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operator/payroll/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
+                <PayrollDetailPage />
               </ProtectedRoute>
             }
           />
@@ -288,10 +517,82 @@ export default function App() {
             }
           />
           <Route
+            path="/farmer/invoices"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <InvoicesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/invoices/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <InvoiceDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/payments"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <PaymentsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/payments/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <PaymentDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/farmer/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
                 <RoleWorkspacePlaceholder title="Farmer Workspace" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mechanic/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MECHANIC]}>
+                <MaintenancePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mechanic/maintenance"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MECHANIC]}>
+                <MaintenancePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mechanic/maintenance/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MECHANIC]}>
+                <MaintenanceDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mechanic/machinery"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MECHANIC]}>
+                <MachineryListPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mechanic/machinery/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MECHANIC]}>
+                <MachineryDetailPage />
               </ProtectedRoute>
             }
           />

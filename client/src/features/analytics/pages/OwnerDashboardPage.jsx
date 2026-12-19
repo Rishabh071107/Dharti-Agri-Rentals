@@ -52,6 +52,8 @@ export default function OwnerDashboardPage() {
     toDate: '',
     village: '',
     machineryId: '',
+    operatorId: '',
+    jobStatus: '',
   });
 
   const loadAnalytics = useCallback(async () => {
@@ -154,11 +156,36 @@ export default function OwnerDashboardPage() {
             value={filters.machineryId}
             onChange={(e) => setFilters((prev) => ({ ...prev, machineryId: e.target.value }))}
           />
+          <Input
+            placeholder="Filter Operator ID..."
+            value={filters.operatorId}
+            onChange={(e) => setFilters((prev) => ({ ...prev, operatorId: e.target.value }))}
+          />
+          <Select
+            value={filters.jobStatus}
+            onChange={(e) => setFilters((prev) => ({ ...prev, jobStatus: e.target.value }))}
+            options={[
+              { value: '', label: 'All Job Statuses' },
+              { value: 'ASSIGNED', label: 'Assigned' },
+              { value: 'IN_PROGRESS', label: 'In Progress' },
+              { value: 'SUBMITTED', label: 'Submitted' },
+              { value: 'VERIFIED', label: 'Verified' },
+              { value: 'DISPUTED', label: 'Disputed' },
+            ]}
+          />
           <Button
             variant="secondary"
             size="sm"
             onClick={() =>
-              setFilters({ preset: 'ALL_TIME', fromDate: '', toDate: '', village: '', machineryId: '' })
+              setFilters({
+                preset: 'ALL_TIME',
+                fromDate: '',
+                toDate: '',
+                village: '',
+                machineryId: '',
+                operatorId: '',
+                jobStatus: '',
+              })
             }
           >
             Reset
@@ -213,6 +240,16 @@ export default function OwnerDashboardPage() {
               <div className="kpi-card__value">{formatCurrency(kpis?.subsidyReceived ?? 0)}</div>
               <div className="kpi-card__sub">
                 Pending (not income): {formatCurrency(kpis?.pendingSubsidy ?? 0)}
+              </div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-card__label"><TrendingUp size={15} /> Fleet Utilization</div>
+              <div className="kpi-card__value">{kpis?.machineryUtilizationPct ?? 0}%</div>
+              <div className="kpi-card__sub">
+                {kpis?.machineryCount ?? 0} machines •{' '}
+                {data?.operationalModelsLinked
+                  ? `${kpis?.completedJobs ?? 0} verified / ${kpis?.pendingJobs ?? 0} pending jobs`
+                  : 'Jobs link after Dev A merge'}
               </div>
             </div>
           </div>

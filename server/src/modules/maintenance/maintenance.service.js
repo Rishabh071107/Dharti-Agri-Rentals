@@ -260,6 +260,22 @@ export async function getMaintenanceSummary({ user }) {
   };
 }
 
+export async function listMechanics() {
+  return prisma.user.findMany({
+    where: {
+      role: 'MECHANIC',
+      isActive: true,
+    },
+    orderBy: { name: 'asc' },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+    },
+  });
+}
+
 export async function updateMaintenance({ id, payload, user, ipAddress }) {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.maintenanceRecord.findUnique({ where: { id } });

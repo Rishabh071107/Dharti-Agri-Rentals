@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, FormField, Input, Modal, Select, Textarea } from '../../../components/ui';
-import { createMaintenanceRecord } from '../maintenanceApi';
+import { createMaintenanceRecord, getMechanics } from '../maintenanceApi';
 import { MAINTENANCE_TYPE_OPTIONS } from '../maintenanceUtils';
 
 const INITIAL_FORM = {
@@ -14,14 +14,23 @@ const INITIAL_FORM = {
   cost: '',
   partsReplaced: '',
   serviceProvider: '',
+  assignedMechanicId: '',
   status: 'SCHEDULED',
   notes: '',
 };
 
 export default function CreateMaintenanceModal({ isOpen, onClose, onCreated }) {
   const [form, setForm] = useState(INITIAL_FORM);
+  const [mechanics, setMechanics] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    getMechanics()
+      .then((res) => setMechanics(res.data || []))
+      .catch(() => setMechanics([]));
+  }, [isOpen]);
 
   const handleChange = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -57,6 +66,7 @@ export default function CreateMaintenanceModal({ isOpen, onClose, onCreated }) {
         cost: form.cost !== '' ? Number(form.cost) : undefined,
         partsReplaced: form.partsReplaced.trim() || undefined,
         serviceProvider: form.serviceProvider.trim() || undefined,
+        assignedMechanicId: form.assignedMechanicId || undefined,
         status: form.status,
         notes: form.notes.trim() || undefined,
       };
@@ -136,6 +146,19 @@ export default function CreateMaintenanceModal({ isOpen, onClose, onCreated }) {
               type="date"
               value={form.scheduledDate}
               onChange={handleChange('scheduledDate')}
+            />
+          </FormField>
+          <FormField label="Assign Mechanic">
+            <Select
+              value={form.assignedMechanicId}
+              onChange={handleChange('assignedMechanicId')}
+              options={[
+                { value: '', label: 'Unassigned' },
+                ...mechanics.map((m) => ({
+                  value: m.id,
+                  label: `${m.name} (${m.email})`,
+                })),
+              ]}
             />
           </FormField>
           <FormField label="Service Provider / Workshop">

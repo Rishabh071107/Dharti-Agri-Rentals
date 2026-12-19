@@ -19,6 +19,12 @@ const router = Router();
 router.use(authenticate);
 
 router.get(
+  '/mechanics',
+  authorize(ROLES.OWNER, ROLES.MANAGER),
+  maintenanceController.listMechanics
+);
+
+router.get(
   '/summary',
   authorize(ROLES.OWNER, ROLES.MANAGER, ROLES.MECHANIC),
   maintenanceController.getMaintenanceSummary

@@ -42,3 +42,8 @@ export async function completeMaintenanceRecord(id, payload) {
   const response = await apiClient.patch(`/maintenance/${id}/complete`, payload);
   return response.data;
 }
+
+export async function getMechanics() {
+  const response = await apiClient.get('/maintenance/mechanics');
+  return response.data;
+}

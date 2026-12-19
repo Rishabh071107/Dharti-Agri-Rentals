@@ -145,3 +145,16 @@ export async function completeMaintenance(req, res, next) {
     return next(err);
   }
 }
+
+export async function listMechanics(_req, res, next) {
+  try {
+    const mechanics = await maintenanceService.listMechanics();
+    return sendSuccess(res, {
+      status: 200,
+      message: 'Mechanics retrieved successfully',
+      data: mechanics,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}

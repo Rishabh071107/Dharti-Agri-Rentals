@@ -12,6 +12,8 @@ import InvoicesPage from './features/invoices/pages/InvoicesPage';
 import InvoiceDetailPage from './features/invoices/pages/InvoiceDetailPage';
 import PaymentsPage from './features/payments/pages/PaymentsPage';
 import PaymentDetailPage from './features/payments/pages/PaymentDetailPage';
+import MaintenancePage from './features/maintenance/pages/MaintenancePage';
+import MaintenanceDetailPage from './features/maintenance/pages/MaintenanceDetailPage';
 
 function RoleHomeRedirect() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -98,6 +100,22 @@ export default function App() {
             }
           />
           <Route
+            path="/owner/maintenance"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <MaintenancePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/maintenance/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <MaintenanceDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/owner/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
@@ -134,6 +152,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
                 <PaymentDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/maintenance"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <MaintenancePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/maintenance/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <MaintenanceDetailPage />
               </ProtectedRoute>
             }
           />
@@ -190,6 +224,30 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
                 <RoleWorkspacePlaceholder title="Farmer Workspace" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mechanic/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MECHANIC]}>
+                <MaintenancePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mechanic/maintenance"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MECHANIC]}>
+                <MaintenancePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mechanic/maintenance/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MECHANIC]}>
+                <MaintenanceDetailPage />
               </ProtectedRoute>
             }
           />

@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { getDashboardRouteForRole } from '../../config/navigation';
 
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const from = location.state?.from?.pathname || '/';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,8 +18,8 @@ export default function LoginPage() {
     setError('');
     setSubmitting(true);
     try {
-      await login({ email, password });
-      navigate(from, { replace: true });
+      const loggedInUser = await login({ email, password });
+      navigate(getDashboardRouteForRole(loggedInUser?.role), { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to sign in. Please check your credentials.');
     } finally {

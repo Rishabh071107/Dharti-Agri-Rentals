@@ -75,6 +75,30 @@ async function main() {
         },
       });
     }
+
+    if (user.role === 'FARMER') {
+      await prisma.farmerProfile.upsert({
+        where: { userId: user.id },
+        update: {
+          address: '12 Main Road, Near Panchayat Bhawan',
+          village: 'Kharifpur',
+          district: 'Indore',
+          state: 'Madhya Pradesh',
+          preferredLanguage: 'en',
+          isActive: true,
+        },
+        create: {
+          userId: user.id,
+          farmerCode: 'FRM-SEED01',
+          address: '12 Main Road, Near Panchayat Bhawan',
+          village: 'Kharifpur',
+          district: 'Indore',
+          state: 'Madhya Pradesh',
+          preferredLanguage: 'en',
+          isActive: true,
+        },
+      });
+    }
   }
 
   console.log('Seeded 5 development role accounts successfully.');

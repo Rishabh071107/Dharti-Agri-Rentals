@@ -5,6 +5,8 @@ import ProtectedRoute from './routes/ProtectedRoute';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
+import FarmersListPage from './pages/farmers/FarmersListPage';
+import FarmerDetailPage from './pages/farmers/FarmerDetailPage';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { Card, Badge, Loader } from './components/ui';
 import { ROLES, getDashboardRouteForRole } from './config/navigation';
@@ -54,10 +56,42 @@ export default function App() {
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
           <Route
+            path="/owner/farmers"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <FarmersListPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/farmers/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <FarmerDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/owner/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
                 <RoleWorkspacePlaceholder title="Owner Workspace" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/farmers"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <FarmersListPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/farmers/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <FarmerDetailPage />
               </ProtectedRoute>
             }
           />
@@ -74,6 +108,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
                 <RoleWorkspacePlaceholder title="Operator Workspace" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/profile"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <FarmerDetailPage />
               </ProtectedRoute>
             }
           />

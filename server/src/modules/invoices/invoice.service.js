@@ -1,6 +1,7 @@
 import prisma from '../../config/prisma.js';
 import AppError from '../../utils/AppError.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
+import * as notificationService from '../notifications/notification.service.js';
 import {
   resolveFarmerProfileIdForUser,
   resolveVerifiedJobForInvoicing,
@@ -167,6 +168,29 @@ export async function generateInvoice({ jobId, user, payload, ipAddress }) {
     });
 
     return created;
+  });
+
+  await notificationService.safeNotify(async () => {
+    const farmerUserId = invoice.farmerUserId || invoice.farmerId;
+    if (farmerUserId) {
+      await notificationService.createNotification({
+        userId: farmerUserId,
+        title: 'New invoice issued',
+        message: `Invoice ${invoice.invoiceNumber} for ₹${invoice.totalAmount} has been issued.`,
+        type: 'INFO',
+        category: 'INVOICE',
+        actionUrl: `/farmer/invoices/${invoice.id}`,
+        dedupeKey: `invoice-created-farmer:${invoice.id}`,
+      });
+    }
+    await notificationService.notifyRole('OWNER', {
+      title: 'Invoice generated',
+      message: `Invoice ${invoice.invoiceNumber} (₹${invoice.totalAmount}) generated for ${invoice.farmerNameSnapshot}.`,
+      type: 'INFO',
+      category: 'INVOICE',
+      actionUrl: `/owner/invoices/${invoice.id}`,
+      dedupeKey: `invoice-created-owner:${invoice.id}`,
+    });
   });
 
   return invoice;
@@ -430,6 +454,29 @@ export async function getInvoiceById({ id, user }) {
   });
 
   await assertInvoiceAccess(invoice, user);
+  await notificationService.safeNotify(async () => {
+    const farmerUserId = invoice.farmerUserId || invoice.farmerId;
+    if (farmerUserId) {
+      await notificationService.createNotification({
+        userId: farmerUserId,
+        title: 'New invoice issued',
+        message: `Invoice ${invoice.invoiceNumber} for ₹${invoice.totalAmount} has been issued.`,
+        type: 'INFO',
+        category: 'INVOICE',
+        actionUrl: `/farmer/invoices/${invoice.id}`,
+        dedupeKey: `invoice-created-farmer:${invoice.id}`,
+      });
+    }
+    await notificationService.notifyRole('OWNER', {
+      title: 'Invoice generated',
+      message: `Invoice ${invoice.invoiceNumber} (₹${invoice.totalAmount}) generated for ${invoice.farmerNameSnapshot}.`,
+      type: 'INFO',
+      category: 'INVOICE',
+      actionUrl: `/owner/invoices/${invoice.id}`,
+      dedupeKey: `invoice-created-owner:${invoice.id}`,
+    });
+  });
+
   return invoice;
 }
 

@@ -1,6 +1,7 @@
 import prisma from '../../config/prisma.js';
 import AppError from '../../utils/AppError.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
+import * as notificationService from '../notifications/notification.service.js';
 import {
   checkMachineryMaintenanceAvailability,
   syncMachineryMaintenanceStatus,
@@ -31,7 +32,7 @@ function assertMaintenanceAccess(record, user) {
 }
 
 export async function createMaintenance({ payload, user, ipAddress }) {
-  return prisma.$transaction(async (tx) => {
+  const created = await prisma.$transaction(async (tx) => {
     const snapshot = await validateAndSnapshotMachinery(
       tx,
       payload.machineryId,
@@ -96,6 +97,30 @@ export async function createMaintenance({ payload, user, ipAddress }) {
 
     return created;
   });
+
+  await notificationService.safeNotify(async () => {
+    await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+      title: 'Maintenance scheduled',
+      message: `${created.maintenanceType} maintenance logged for ${created.machineryNameSnapshot} (${created.machineCodeSnapshot}).`,
+      type: 'WARNING',
+      category: 'MAINTENANCE',
+      actionUrl: '/manager/maintenance',
+      dedupeKey: `maint-created-staff:${created.id}`,
+    });
+    if (created.assignedMechanicId) {
+      await notificationService.createNotification({
+        userId: created.assignedMechanicId,
+        title: 'Maintenance assigned',
+        message: `You have been assigned maintenance for ${created.machineryNameSnapshot} (${created.machineCodeSnapshot}).`,
+        type: 'INFO',
+        category: 'MAINTENANCE',
+        actionUrl: '/mechanic/dashboard',
+        dedupeKey: `maint-assigned-mech:${created.id}`,
+      });
+    }
+  });
+
+  return created;
 }
 
 export async function listMaintenance({ user, query }) {
@@ -356,10 +381,23 @@ export async function updateMaintenance({ id, payload, user, ipAddress }) {
 
     return updated;
   });
+
+  await notificationService.safeNotify(async () => {
+    await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+      title: 'Maintenance completed',
+      message: `Maintenance completed for ${completed.machineryNameSnapshot} (${completed.machineCodeSnapshot}). Machine is available again.`,
+      type: 'SUCCESS',
+      category: 'MAINTENANCE',
+      actionUrl: '/manager/maintenance',
+      dedupeKey: `maint-completed:${completed.id}`,
+    });
+  });
+
+  return completed;
 }
 
 export async function completeMaintenance({ id, payload, user, ipAddress }) {
-  return prisma.$transaction(async (tx) => {
+  const completed = await prisma.$transaction(async (tx) => {
     const existing = await tx.maintenanceRecord.findUnique({ where: { id } });
     assertMaintenanceAccess(existing, user);
 
@@ -407,4 +445,17 @@ export async function completeMaintenance({ id, payload, user, ipAddress }) {
 
     return updated;
   });
+
+  await notificationService.safeNotify(async () => {
+    await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+      title: 'Maintenance completed',
+      message: `Maintenance completed for ${completed.machineryNameSnapshot} (${completed.machineCodeSnapshot}). Machine is available again.`,
+      type: 'SUCCESS',
+      category: 'MAINTENANCE',
+      actionUrl: '/manager/maintenance',
+      dedupeKey: `maint-completed:${completed.id}`,
+    });
+  });
+
+  return completed;
 }

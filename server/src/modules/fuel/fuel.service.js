@@ -1,6 +1,7 @@
 import prisma from '../../config/prisma.js';
 import AppError from '../../utils/AppError.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
+import * as notificationService from '../notifications/notification.service.js';
 import { validateAndSnapshotMachinery } from '../maintenance/machineryIntegration.service.js';
 
 function roundCurrency(value) {
@@ -20,7 +21,7 @@ export async function createFuelRecord({ payload, user, ipAddress }) {
 
   const totalCost = roundCurrency(quantity * pricePerLitre);
 
-  return prisma.$transaction(async (tx) => {
+  const fuelRecord = await prisma.$transaction(async (tx) => {
     const machineSnapshot = await validateAndSnapshotMachinery(
       tx,
       payload.machineryId,
@@ -82,6 +83,22 @@ export async function createFuelRecord({ payload, user, ipAddress }) {
 
     return created;
   });
+
+  const alertLitresThreshold = Number(process.env.FUEL_ALERT_LITRES_THRESHOLD || 100);
+  if (Number.isFinite(alertLitresThreshold) && Number(fuelRecord.quantityLitres) >= alertLitresThreshold) {
+    await notificationService.safeNotify(async () => {
+      await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+        title: 'High fuel consumption recorded',
+        message: `${fuelRecord.quantityLitres}L (₹${fuelRecord.totalCost}) logged for ${fuelRecord.machineryNameSnapshot}.`,
+        type: 'WARNING',
+        category: 'FUEL',
+        actionUrl: '/manager/fuel',
+        dedupeKey: `fuel-alert:${fuelRecord.id}`,
+      });
+    });
+  }
+
+  return fuelRecord;
 }
 
 function buildFuelWhere(user, query = {}) {

@@ -4,6 +4,7 @@ import path from 'node:path';
 import prisma from '../../config/prisma.js';
 import AppError from '../../utils/AppError.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
+import * as notificationService from '../notifications/notification.service.js';
 
 const SUBSIDY_UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'subsidies');
 const MIME_TO_EXT = {
@@ -86,7 +87,7 @@ export async function createSubsidy({ payload, user, ipAddress }) {
     throw new AppError('Applied subsidy amount must be positive and cannot exceed eligible cost', 400);
   }
 
-  return prisma.$transaction(async (tx) => {
+  const subsidy = await prisma.$transaction(async (tx) => {
     if (payload.invoiceId) {
       const inv = await tx.invoice.findUnique({
         where: { id: payload.invoiceId },
@@ -149,6 +150,19 @@ export async function createSubsidy({ payload, user, ipAddress }) {
 
     return enrichSubsidyRecord(created);
   });
+
+  await notificationService.safeNotify(async () => {
+    await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+      title: 'Subsidy application submitted',
+      message: `Application ${subsidy.applicationNumber} (${subsidy.schemeName}) for ₹${subsidy.appliedAmount} submitted.`,
+      type: 'INFO',
+      category: 'SUBSIDY',
+      actionUrl: '/owner/subsidies',
+      dedupeKey: `subsidy-created:${subsidy.id}`,
+    });
+  });
+
+  return subsidy;
 }
 
 export async function listSubsidies({ query }) {
@@ -298,10 +312,43 @@ export async function updateSubsidy({ id, payload, user, ipAddress }) {
 
     return enrichSubsidyRecord(updated);
   });
+
+  await notificationService.safeNotify(async () => {
+    if (subsidy.status === 'APPROVED') {
+      await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+        title: 'Subsidy approved (awaiting disbursement)',
+        message: `Subsidy ${subsidy.applicationNumber} approved for ₹${subsidy.approvedAmount ?? subsidy.appliedAmount}. Funds not yet received.`,
+        type: 'INFO',
+        category: 'SUBSIDY',
+        actionUrl: '/owner/subsidies',
+        dedupeKey: `subsidy-status:${subsidy.id}:APPROVED`,
+      });
+    } else if (subsidy.status === 'REJECTED') {
+      await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+        title: 'Subsidy application rejected',
+        message: `Subsidy application ${subsidy.applicationNumber} was rejected.`,
+        type: 'ERROR',
+        category: 'SUBSIDY',
+        actionUrl: '/owner/subsidies',
+        dedupeKey: `subsidy-status:${subsidy.id}:REJECTED`,
+      });
+    } else if (subsidy.status === 'RECEIVED' || subsidy.status === 'PARTIALLY_RECEIVED') {
+      await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+        title: 'Subsidy payment received',
+        message: `₹${subsidy.receivedAmount} received for subsidy ${subsidy.applicationNumber}.`,
+        type: 'SUCCESS',
+        category: 'SUBSIDY',
+        actionUrl: '/owner/subsidies',
+        dedupeKey: `subsidy-status:${subsidy.id}:${subsidy.status}`,
+      });
+    }
+  });
+
+  return subsidy;
 }
 
 export async function updateSubsidyStatus({ id, payload, user, ipAddress }) {
-  return prisma.$transaction(async (tx) => {
+  const subsidy = await prisma.$transaction(async (tx) => {
     const existing = await tx.subsidyApplication.findUnique({ where: { id } });
     if (!existing) {
       throw new AppError('Subsidy application not found', 404);
@@ -407,6 +454,39 @@ export async function updateSubsidyStatus({ id, payload, user, ipAddress }) {
 
     return enrichSubsidyRecord(updated);
   });
+
+  await notificationService.safeNotify(async () => {
+    if (subsidy.status === 'APPROVED') {
+      await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+        title: 'Subsidy approved (awaiting disbursement)',
+        message: `Subsidy ${subsidy.applicationNumber} approved for ₹${subsidy.approvedAmount ?? subsidy.appliedAmount}. Funds not yet received.`,
+        type: 'INFO',
+        category: 'SUBSIDY',
+        actionUrl: '/owner/subsidies',
+        dedupeKey: `subsidy-status:${subsidy.id}:APPROVED`,
+      });
+    } else if (subsidy.status === 'REJECTED') {
+      await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+        title: 'Subsidy application rejected',
+        message: `Subsidy application ${subsidy.applicationNumber} was rejected.`,
+        type: 'ERROR',
+        category: 'SUBSIDY',
+        actionUrl: '/owner/subsidies',
+        dedupeKey: `subsidy-status:${subsidy.id}:REJECTED`,
+      });
+    } else if (subsidy.status === 'RECEIVED' || subsidy.status === 'PARTIALLY_RECEIVED') {
+      await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+        title: 'Subsidy payment received',
+        message: `₹${subsidy.receivedAmount} received for subsidy ${subsidy.applicationNumber}.`,
+        type: 'SUCCESS',
+        category: 'SUBSIDY',
+        actionUrl: '/owner/subsidies',
+        dedupeKey: `subsidy-status:${subsidy.id}:${subsidy.status}`,
+      });
+    }
+  });
+
+  return subsidy;
 }
 
 export async function addSubsidyDocument({ id, payload, user, ipAddress }) {
@@ -466,6 +546,39 @@ export async function addSubsidyDocument({ id, payload, user, ipAddress }) {
 
     return enrichSubsidyRecord(updated);
   });
+
+  await notificationService.safeNotify(async () => {
+    if (subsidy.status === 'APPROVED') {
+      await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+        title: 'Subsidy approved (awaiting disbursement)',
+        message: `Subsidy ${subsidy.applicationNumber} approved for ₹${subsidy.approvedAmount ?? subsidy.appliedAmount}. Funds not yet received.`,
+        type: 'INFO',
+        category: 'SUBSIDY',
+        actionUrl: '/owner/subsidies',
+        dedupeKey: `subsidy-status:${subsidy.id}:APPROVED`,
+      });
+    } else if (subsidy.status === 'REJECTED') {
+      await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+        title: 'Subsidy application rejected',
+        message: `Subsidy application ${subsidy.applicationNumber} was rejected.`,
+        type: 'ERROR',
+        category: 'SUBSIDY',
+        actionUrl: '/owner/subsidies',
+        dedupeKey: `subsidy-status:${subsidy.id}:REJECTED`,
+      });
+    } else if (subsidy.status === 'RECEIVED' || subsidy.status === 'PARTIALLY_RECEIVED') {
+      await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+        title: 'Subsidy payment received',
+        message: `₹${subsidy.receivedAmount} received for subsidy ${subsidy.applicationNumber}.`,
+        type: 'SUCCESS',
+        category: 'SUBSIDY',
+        actionUrl: '/owner/subsidies',
+        dedupeKey: `subsidy-status:${subsidy.id}:${subsidy.status}`,
+      });
+    }
+  });
+
+  return subsidy;
 }
 
 export async function getSubsidyDocumentFile({ id, docId }) {

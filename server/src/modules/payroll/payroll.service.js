@@ -1,6 +1,7 @@
 import prisma from '../../config/prisma.js';
 import AppError from '../../utils/AppError.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
+import * as notificationService from '../notifications/notification.service.js';
 
 function roundCurrency(value) {
   return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
@@ -255,7 +256,7 @@ export async function calculatePayroll({ payload, user, ipAddress }) {
     throw new AppError('Adjustment reason is required when applying payroll adjustments', 400);
   }
 
-  return prisma.$transaction(async (tx) => {
+  const payroll = await prisma.$transaction(async (tx) => {
     const operator = await tx.operatorProfile.findUnique({
       where: { id: payload.operatorId },
       include: {
@@ -392,6 +393,19 @@ export async function calculatePayroll({ payload, user, ipAddress }) {
 
     return created;
   });
+
+  await notificationService.safeNotify(async () => {
+    await notificationService.notifyRole('OWNER', {
+      title: 'Payroll pending approval',
+      message: `Payroll ${payroll.payrollNumber} (₹${payroll.finalAmount}) for ${payroll.operator?.user?.name || 'Operator'} is awaiting approval.`,
+      type: 'INFO',
+      category: 'PAYROLL',
+      actionUrl: '/owner/payroll',
+      dedupeKey: `payroll-calc:${payroll.id}`,
+    });
+  });
+
+  return payroll;
 }
 
 async function resolveOperatorScopeForUser(user) {
@@ -486,7 +500,7 @@ export async function getPayrollById({ id, user }) {
 }
 
 export async function approvePayroll({ id, user, ipAddress }) {
-  return prisma.$transaction(async (tx) => {
+  const approved = await prisma.$transaction(async (tx) => {
     const existing = await tx.payrollRecord.findUnique({ where: { id } });
     if (!existing) {
       throw new AppError('Payroll record not found', 404);
@@ -525,10 +539,26 @@ export async function approvePayroll({ id, user, ipAddress }) {
 
     return updated;
   });
+
+  await notificationService.safeNotify(async () => {
+    if (approved.operator?.userId) {
+      await notificationService.createNotification({
+        userId: approved.operator.userId,
+        title: 'Payroll approved',
+        message: `Your payroll ${approved.payrollNumber} for ₹${approved.finalAmount} has been approved.`,
+        type: 'SUCCESS',
+        category: 'PAYROLL',
+        actionUrl: '/operator/payroll',
+        dedupeKey: `payroll-approved:${approved.id}`,
+      });
+    }
+  });
+
+  return approved;
 }
 
 export async function payPayroll({ id, payload, user, ipAddress }) {
-  return prisma.$transaction(async (tx) => {
+  const paid = await prisma.$transaction(async (tx) => {
     const existing = await tx.payrollRecord.findUnique({ where: { id } });
     if (!existing) {
       throw new AppError('Payroll record not found', 404);
@@ -575,6 +605,22 @@ export async function payPayroll({ id, payload, user, ipAddress }) {
 
     return updated;
   });
+
+  await notificationService.safeNotify(async () => {
+    if (paid.operator?.userId) {
+      await notificationService.createNotification({
+        userId: paid.operator.userId,
+        title: 'Payroll payment recorded',
+        message: `Payment of ₹${paid.finalAmount} for payroll ${paid.payrollNumber} has been recorded.`,
+        type: 'SUCCESS',
+        category: 'PAYROLL',
+        actionUrl: '/operator/payroll',
+        dedupeKey: `payroll-paid:${paid.id}`,
+      });
+    }
+  });
+
+  return paid;
 }
 
 export async function getPayrollSummary({ user }) {

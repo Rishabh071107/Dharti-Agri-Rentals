@@ -1,6 +1,7 @@
 import prisma from '../../config/prisma.js';
 import AppError from '../../utils/AppError.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
+import * as notificationService from '../notifications/notification.service.js';
 import { resolveFarmerProfileIdForUser } from '../invoices/jobIntegration.service.js';
 
 function roundCurrency(value) {
@@ -76,7 +77,7 @@ export async function recordPayment({ payload, user, ipAddress }) {
 
   const cleanRef = payload.paymentReference?.trim() || null;
 
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     if (payload.idempotencyKey) {
       const existingByKey = await tx.payment.findUnique({
         where: { idempotencyKey: payload.idempotencyKey },
@@ -213,6 +214,32 @@ export async function recordPayment({ payload, user, ipAddress }) {
       invoice: updatedInvoice,
     };
   });
+
+  await notificationService.safeNotify(async () => {
+    const { payment, invoice: updatedInvoice } = result;
+    const farmerUserId = updatedInvoice.farmerUserId || updatedInvoice.farmerId;
+    if (farmerUserId) {
+      await notificationService.createNotification({
+        userId: farmerUserId,
+        title: updatedInvoice.status === 'PAID' ? 'Invoice fully paid' : 'Payment received',
+        message: `Payment ${payment.paymentNumber} of ₹${payment.amount} for invoice ${updatedInvoice.invoiceNumber} has been recorded.`,
+        type: 'SUCCESS',
+        category: 'PAYMENT',
+        actionUrl: `/farmer/invoices/${updatedInvoice.id}`,
+        dedupeKey: `payment-farmer:${payment.id}`,
+      });
+    }
+    await notificationService.notifyRole(['OWNER', 'MANAGER'], {
+      title: 'Payment recorded',
+      message: `₹${payment.amount} received via ${payment.paymentMethod} for ${updatedInvoice.invoiceNumber}.`,
+      type: 'SUCCESS',
+      category: 'PAYMENT',
+      actionUrl: '/owner/payments',
+      dedupeKey: `payment-staff:${payment.id}`,
+    });
+  });
+
+  return result;
 }
 
 export async function listPayments({ user, query }) {

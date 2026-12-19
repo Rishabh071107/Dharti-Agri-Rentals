@@ -29,6 +29,7 @@ export const ROLE_NAV_ITEMS = Object.freeze({
     { group: 'FINANCE & FLEET', label: 'Payments', shortLabel: 'Payments', path: '/owner/payments' },
     { group: 'FINANCE & FLEET', label: 'Maintenance', shortLabel: 'Maintenance', path: '/owner/maintenance' },
     { group: 'FINANCE & FLEET', label: 'Fuel', shortLabel: 'Fuel', path: '/owner/fuel' },
+    { group: 'FINANCE & FLEET', label: 'Payroll', shortLabel: 'Payroll', path: '/owner/payroll' },
     { group: 'GOVERNANCE', label: 'Reports & Analytics', shortLabel: 'Reports', path: '/owner/reports' },
     { group: 'ADMINISTRATION', label: 'Settings', shortLabel: 'Settings', path: '/owner/settings' },
   ],
@@ -43,11 +44,13 @@ export const ROLE_NAV_ITEMS = Object.freeze({
     { group: 'FINANCE & FLEET', label: 'Payments', shortLabel: 'Payments', path: '/manager/payments' },
     { group: 'FINANCE & FLEET', label: 'Maintenance', shortLabel: 'Maintenance', path: '/manager/maintenance' },
     { group: 'FINANCE & FLEET', label: 'Fuel', shortLabel: 'Fuel', path: '/manager/fuel' },
+    { group: 'FINANCE & FLEET', label: 'Payroll', shortLabel: 'Payroll', path: '/manager/payroll' },
   ],
   [ROLES.OPERATOR]: [
     { group: 'OVERVIEW', label: 'My Assignments', shortLabel: 'Assignments', path: '/operator/dashboard' },
     { group: 'OPERATIONS', label: 'Job History', shortLabel: 'History', path: '/operator/history' },
     { group: 'OPERATIONS', label: 'Fuel Logs', shortLabel: 'Fuel', path: '/operator/fuel' },
+    { group: 'OPERATIONS', label: 'My Payroll', shortLabel: 'Payroll', path: '/operator/payroll' },
   ],
   [ROLES.FARMER]: [
     { group: 'OVERVIEW', label: 'My Dashboard', shortLabel: 'Dashboard', path: '/farmer/dashboard' },

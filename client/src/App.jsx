@@ -15,6 +15,8 @@ import PaymentDetailPage from './features/payments/pages/PaymentDetailPage';
 import MaintenancePage from './features/maintenance/pages/MaintenancePage';
 import MaintenanceDetailPage from './features/maintenance/pages/MaintenanceDetailPage';
 import FuelPage from './features/fuel/pages/FuelPage';
+import PayrollPage from './features/payroll/pages/PayrollPage';
+import PayrollDetailPage from './features/payroll/pages/PayrollDetailPage';
 
 function RoleHomeRedirect() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -125,6 +127,22 @@ export default function App() {
             }
           />
           <Route
+            path="/owner/payroll"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <PayrollPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/payroll/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <PayrollDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/owner/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
@@ -189,6 +207,22 @@ export default function App() {
             }
           />
           <Route
+            path="/manager/payroll"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <PayrollPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/payroll/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <PayrollDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/manager/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
@@ -201,6 +235,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
                 <FuelPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operator/payroll"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
+                <PayrollPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operator/payroll/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
+                <PayrollDetailPage />
               </ProtectedRoute>
             }
           />

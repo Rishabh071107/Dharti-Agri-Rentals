@@ -24,6 +24,12 @@ router.get(
 );
 
 router.get(
+  '/machinery',
+  authorize(ROLES.OWNER, ROLES.MANAGER),
+  invoiceController.listMachineryForInvoicing
+);
+
+router.get(
   '/summary',
   authorize(ROLES.OWNER, ROLES.MANAGER, ROLES.FARMER),
   invoiceController.getInvoiceSummary

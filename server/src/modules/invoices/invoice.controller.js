@@ -67,6 +67,19 @@ export async function listFarmersForInvoicing(_req, res, next) {
   }
 }
 
+export async function listMachineryForInvoicing(_req, res, next) {
+  try {
+    const machinery = await invoiceService.listMachineryForInvoicing();
+    return sendSuccess(res, {
+      status: 200,
+      message: 'Machinery retrieved successfully',
+      data: machinery,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 export async function getInvoiceById(req, res, next) {
   try {
     const invoice = await invoiceService.getInvoiceById({

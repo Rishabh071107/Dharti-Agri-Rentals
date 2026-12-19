@@ -339,6 +339,67 @@ export async function listFarmersForInvoicing() {
   }));
 }
 
+export async function listMachineryForInvoicing() {
+  if (typeof prisma.machinery?.findMany === 'function') {
+    const machines = await prisma.machinery.findMany({
+      where: { status: { not: 'INACTIVE' } },
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        machineCode: true,
+        acreageRate: true,
+        hourlyRate: true,
+      },
+    });
+    return machines.map((m) => ({
+      machineryId: m.id,
+      name: m.name,
+      machineCode: m.machineCode || null,
+      acreageRate: m.acreageRate != null ? Number(m.acreageRate) : null,
+      hourlyRate: m.hourlyRate != null ? Number(m.hourlyRate) : null,
+    }));
+  }
+
+  const [maintRows, fuelRows, invRows] = await Promise.all([
+    prisma.maintenanceRecord.findMany({
+      distinct: ['machineryId'],
+      select: { machineryId: true, machineryNameSnapshot: true, machineCodeSnapshot: true },
+    }),
+    prisma.fuelRecord.findMany({
+      distinct: ['machineryId'],
+      select: { machineryId: true, machineryNameSnapshot: true, machineCodeSnapshot: true },
+    }),
+    prisma.invoice.findMany({
+      where: { machineryNameSnapshot: { not: null } },
+      distinct: ['machineryNameSnapshot'],
+      select: { machineryId: true, machineryNameSnapshot: true },
+    }),
+  ]);
+
+  const byKey = new Map();
+  for (const row of [...maintRows, ...fuelRows]) {
+    if (row.machineryNameSnapshot && !byKey.has(row.machineryNameSnapshot)) {
+      byKey.set(row.machineryNameSnapshot, {
+        machineryId: row.machineryId,
+        name: row.machineryNameSnapshot,
+        machineCode: row.machineCodeSnapshot || null,
+      });
+    }
+  }
+  for (const row of invRows) {
+    if (row.machineryNameSnapshot && !byKey.has(row.machineryNameSnapshot)) {
+      byKey.set(row.machineryNameSnapshot, {
+        machineryId: row.machineryId || row.machineryNameSnapshot,
+        name: row.machineryNameSnapshot,
+        machineCode: null,
+      });
+    }
+  }
+
+  return Array.from(byKey.values()).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 async function assertInvoiceAccess(invoice, user) {
   if (!invoice) {
     throw new AppError('Invoice not found', 404);

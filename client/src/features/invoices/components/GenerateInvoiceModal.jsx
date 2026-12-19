@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, FormField, Input, Modal, Select, Textarea } from '../../../components/ui';
-import { generateInvoice, getInvoiceFarmers } from '../invoiceApi';
+import { generateInvoice, getInvoiceFarmers, getInvoiceMachinery } from '../invoiceApi';
 
 const INITIAL_FORM = {
   jobId: '',
@@ -11,6 +11,7 @@ const INITIAL_FORM = {
   farmerName: '',
   farmerPhone: '',
   farmerVillage: '',
+  machineryId: '',
   machineryName: '',
   completedArea: '',
   areaUnit: 'ACRE',
@@ -26,31 +27,74 @@ export default function GenerateInvoiceModal({ isOpen, onClose, onCreated }) {
   const [form, setForm] = useState(INITIAL_FORM);
   const [farmers, setFarmers] = useState([]);
   const [selectedFarmerKey, setSelectedFarmerKey] = useState('');
+  const [machineryList, setMachineryList] = useState([]);
+  const [selectedMachineryKey, setSelectedMachineryKey] = useState('');
   const [additionalItems, setAdditionalItems] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!isOpen) return;
-    getInvoiceFarmers()
-      .then((res) => {
-        const list = res.data || [];
-        setFarmers(list);
-        if (list.length > 0) {
-          const first = list[0];
-          setSelectedFarmerKey(first.farmerId);
-          setForm((prev) => ({
-            ...prev,
-            farmerId: first.farmerId,
-            farmerUserId: first.farmerUserId || '',
-            farmerName: first.name,
-            farmerPhone: first.phone || '',
-            farmerVillage: first.village || prev.farmerVillage,
-          }));
-        }
-      })
-      .catch(() => setFarmers([]));
+    Promise.all([
+      getInvoiceFarmers().catch(() => ({ data: [] })),
+      getInvoiceMachinery().catch(() => ({ data: [] })),
+    ]).then(([farmersRes, machRes]) => {
+      const fList = farmersRes.data || [];
+      setFarmers(fList);
+      if (fList.length > 0) {
+        const first = fList[0];
+        setSelectedFarmerKey(first.farmerId);
+        setForm((prev) => ({
+          ...prev,
+          farmerId: first.farmerId,
+          farmerUserId: first.farmerUserId || '',
+          farmerName: first.name,
+          farmerPhone: first.phone || '',
+          farmerVillage: first.village || prev.farmerVillage,
+        }));
+      }
+
+      const mList = machRes.data || [];
+      setMachineryList(mList);
+      if (mList.length > 0) {
+        const firstM = mList[0];
+        setSelectedMachineryKey(firstM.name);
+        setForm((prev) => ({
+          ...prev,
+          machineryId: firstM.machineryId || '',
+          machineryName: firstM.name,
+          unitRate:
+            prev.unitRate ||
+            (firstM.acreageRate != null ? String(firstM.acreageRate) : ''),
+        }));
+      } else {
+        setSelectedMachineryKey('__custom__');
+      }
+    });
   }, [isOpen]);
+
+  const handleMachinerySelect = (e) => {
+    const val = e.target.value;
+    setSelectedMachineryKey(val);
+    if (val === '__custom__') {
+      setForm((prev) => ({ ...prev, machineryId: '', machineryName: '' }));
+      return;
+    }
+    const match = machineryList.find((m) => m.name === val);
+    if (match) {
+      setForm((prev) => ({
+        ...prev,
+        machineryId: match.machineryId || '',
+        machineryName: match.name,
+        unitRate:
+          match.acreageRate != null
+            ? String(match.acreageRate)
+            : match.hourlyRate != null
+              ? String(match.hourlyRate)
+              : prev.unitRate,
+      }));
+    }
+  };
 
   const handleFarmerSelect = (e) => {
     const val = e.target.value;
@@ -149,6 +193,7 @@ export default function GenerateInvoiceModal({ isOpen, onClose, onCreated }) {
           farmerName: form.farmerName.trim(),
           farmerPhone: form.farmerPhone.trim() || undefined,
           farmerVillage: form.farmerVillage.trim() || undefined,
+          machineryId: form.machineryId || undefined,
           machineryName: form.machineryName.trim(),
           status: 'VERIFIED',
           completedArea,
@@ -248,14 +293,29 @@ export default function GenerateInvoiceModal({ isOpen, onClose, onCreated }) {
               placeholder="e.g. Anandpur"
             />
           </FormField>
-          <FormField label="Machinery Name" required>
-            <Input
-              value={form.machineryName}
-              onChange={handleChange('machineryName')}
-              placeholder="e.g. John Deere 5050D Tractor"
-              required
+          <FormField label="Machinery" required>
+            <Select
+              value={selectedMachineryKey}
+              onChange={handleMachinerySelect}
+              options={[
+                ...machineryList.map((m) => ({
+                  value: m.name,
+                  label: m.machineCode ? `${m.name} (${m.machineCode})` : m.name,
+                })),
+                { value: '__custom__', label: 'Custom / Manual Machinery Entry' },
+              ]}
             />
           </FormField>
+          {selectedMachineryKey === '__custom__' && (
+            <FormField label="Custom Machinery Name" required>
+              <Input
+                value={form.machineryName}
+                onChange={handleChange('machineryName')}
+                placeholder="e.g. John Deere 5050D Tractor"
+                required
+              />
+            </FormField>
+          )}
           <FormField label="Completed Area / Qty" required>
             <Input
               type="number"

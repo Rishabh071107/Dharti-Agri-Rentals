@@ -47,6 +47,16 @@ enum AllocationStatus {
   COMPLETED
 }
 
+enum JobStatus {
+  ASSIGNED
+  ACCEPTED
+  IN_PROGRESS
+  SUBMITTED
+  VERIFIED
+  DISPUTED
+  CANCELLED
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -62,6 +72,7 @@ model User {
   farmerProfile       FarmerProfile?
   reviewedBookings    Booking[]            @relation("BookingReviewer")
   approvedAllocations ScheduleAllocation[] @relation("AllocationApprover")
+  verifiedJobs        Job[]                @relation("JobVerifier")
 
   @@index([role])
 }
@@ -82,6 +93,7 @@ model FarmerProfile {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   fields FarmerField[]
   bookings Booking[]
+  jobs     Job[]
 
   @@index([village])
   @@index([isActive])
@@ -103,6 +115,7 @@ model FarmerField {
 
   farmer FarmerProfile @relation(fields: [farmerId], references: [id], onDelete: Cascade)
   bookings Booking[]
+  jobs     Job[]
 
   @@index([farmerId])
   @@index([village])
@@ -143,6 +156,7 @@ model Machinery {
   category MachineryCategory @relation(fields: [categoryId], references: [id])
   requestedBookings Booking[]
   allocations       ScheduleAllocation[]
+  jobs              Job[]
 
   @@index([categoryId])
   @@index([status])
@@ -175,6 +189,7 @@ model Booking {
   requestedMachine  Machinery?        @relation(fields: [requestedMachineId], references: [id])
   reviewedBy        User?             @relation("BookingReviewer", fields: [reviewedById], references: [id])
   allocation        ScheduleAllocation?
+  job               Job?
 
   @@index([farmerId])
   @@index([fieldId])
@@ -219,4 +234,45 @@ model OperatorProfile {
 
   user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   allocations ScheduleAllocation[]
+  jobs        Job[]
+}
+
+model Job {
+  id                  String    @id @default(uuid())
+  jobNumber           String    @unique
+  bookingId           String    @unique
+  farmerId            String
+  fieldId             String?
+  machineryId         String
+  operatorId          String
+  scheduledStart      DateTime
+  scheduledEnd        DateTime
+  actualStart         DateTime?
+  actualEnd           DateTime?
+  initialMeterReading Decimal?  @db.Decimal(10, 2)
+  finalMeterReading   Decimal?  @db.Decimal(10, 2)
+  requestedArea       Decimal   @db.Decimal(10, 2)
+  completedArea       Decimal?  @db.Decimal(10, 2)
+  areaUnit            AreaUnit  @default(ACRE)
+  status              JobStatus @default(ASSIGNED)
+  operatorNotes       String?
+  managerNotes        String?
+  verificationRemarks String?
+  verifiedById        String?
+  verifiedAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  booking    Booking         @relation(fields: [bookingId], references: [id])
+  farmer     FarmerProfile   @relation(fields: [farmerId], references: [id])
+  field      FarmerField?    @relation(fields: [fieldId], references: [id])
+  machinery  Machinery       @relation(fields: [machineryId], references: [id])
+  operator   OperatorProfile @relation(fields: [operatorId], references: [id])
+  verifiedBy User?           @relation("JobVerifier", fields: [verifiedById], references: [id])
+
+  @@index([farmerId])
+  @@index([machineryId])
+  @@index([operatorId])
+  @@index([status])
+  @@index([scheduledStart])
 }

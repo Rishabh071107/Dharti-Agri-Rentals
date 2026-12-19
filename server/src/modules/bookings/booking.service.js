@@ -14,6 +14,8 @@ const BOOKING_INCLUDE = {
   machineryCategory: true,
   requestedMachine: true,
   reviewedBy: { select: SAFE_USER_SELECT },
+  allocation: true,
+  job: { select: { id: true, jobNumber: true, status: true } },
 };
 
 function generateBookingNumber() {

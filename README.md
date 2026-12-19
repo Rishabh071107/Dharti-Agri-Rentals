@@ -127,6 +127,7 @@ cd server
 npm install
 npx prisma generate
 npx prisma migrate dev
+npm run prisma:seed   # optional: seeds demo users, invoices, payments, maintenance, fuel, payroll & subsidies
 npm run dev
 
 # Frontend
@@ -137,7 +138,10 @@ npm run dev
 
 ### Verification Commands
 ```bash
-# Backend tests (Auth, RBAC, Infrastructure, Integration)
+# Prisma schema & migration check
+cd server && npx prisma validate && npx prisma migrate status
+
+# Backend tests (51 tests across 12 suites: Foundation + Phases B1–B8)
 cd server && npm test
 
 # Frontend production build
@@ -150,3 +154,27 @@ cd client && npm run build
 - **Validation & Errors:** Zod `validate({ body, params, query })` (`server/src/middleware/validate.middleware.js`), `AppError`, and centralized `errorHandler`.
 - **Database:** Shared Prisma schema at `server/prisma/schema.prisma` using `server/src/config/prisma.js`.
 - **Frontend UI:** Centralized plain CSS in `client/src/styles/` (no Tailwind CSS), shared components in `client/src/components/ui/` and `client/src/components/layout/`, and role navigation in `client/src/config/navigation.js`.
+
+---
+
+## 📦 Developer B Modules Implemented (`developer-B`)
+
+| Phase | Module | Backend Base Route | Key Capabilities |
+|---|---|---|---|
+| **B1** | Invoice Management | `/api/v1/invoices` | Generate invoices from verified jobs, line items, historical rate snapshots, backend totals/taxes, printable view |
+| **B2** | Payment Management | `/api/v1/payments` | Partial & full payments, idempotency protection, atomic balance updates (`$transaction`), receipt view |
+| **B3** | Machinery Maintenance | `/api/v1/maintenance` | Maintenance scheduling, mechanic assignment, status lifecycle, machinery availability locking |
+| **B4** | Fuel Management | `/api/v1/fuel` | Fuel purchase/usage logs, backend `totalCost` calculation, machinery & date filtering, summary reports |
+| **B5** | Operator Payroll | `/api/v1/payroll` | Verified-hours wage calculation, eligible-job quick-fill, historical wage snapshots, Owner approve & pay workflow |
+| **B6** | Subsidy Management | `/api/v1/subsidies` | Subsidy applications, distinct applied/approved/received tracking, PDF/image document uploads & authenticated viewer |
+| **B7** | Business Analytics | `/api/v1/analytics` | Real DB-backed Owner & Manager dashboards, KPI cards, date/village/machinery/operator/job-status filters, Recharts |
+| **B8** | Integration & Testing | `server/tests/` | End-to-end `B1 -> B7` integration suite, RBAC boundary tests, Prisma validation & production build checks |
+
+### Role Permissions Overview (Developer B)
+- **OWNER:** Full access across all financial & operational modules, plus exclusive approval/payment/wage configuration in **Payroll** and approve/reject/received transitions in **Subsidies**, and full **Owner Analytics Dashboard**.
+- **MANAGER:** Manages **Invoices**, **Payments**, **Maintenance** scheduling, **Fuel** records, **Payroll** calculation, **Subsidy** creation/document uploads, and **Manager Analytics**.
+- **OPERATOR:** Views own **Payroll** records and logs/views own **Fuel** entries.
+- **FARMER:** Views own **Invoices**, **Payments**, and **Subsidy** applications.
+- **MECHANIC:** Views assigned **Maintenance** jobs and updates maintenance progress/completion.
+
+> For Developer A integration contracts and module details, see `docs/DEVELOPER-B-INTEGRATION.md`.

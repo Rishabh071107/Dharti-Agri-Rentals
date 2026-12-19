@@ -7,6 +7,7 @@ import RegisterPage from './pages/auth/RegisterPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import FarmersListPage from './pages/farmers/FarmersListPage';
 import FarmerDetailPage from './pages/farmers/FarmerDetailPage';
+import FieldsPage from './pages/fields/FieldsPage';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { Card, Badge, Loader } from './components/ui';
 import { ROLES, getDashboardRouteForRole } from './config/navigation';
@@ -72,6 +73,14 @@ export default function App() {
             }
           />
           <Route
+            path="/owner/fields"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <FieldsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/owner/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
@@ -96,6 +105,14 @@ export default function App() {
             }
           />
           <Route
+            path="/manager/fields"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <FieldsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/manager/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
@@ -116,6 +133,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
                 <FarmerDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/fields"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <FieldsPage />
               </ProtectedRoute>
             }
           />

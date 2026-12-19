@@ -11,6 +11,7 @@ import {
   Loader,
   Modal,
   Select,
+  Table,
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -19,6 +20,7 @@ import {
   getMyFarmerProfile,
   updateFarmer,
 } from '../../services/farmerService';
+import { getFarmerFields } from '../../services/fieldService';
 
 export default function FarmerDetailPage() {
   const { id } = useParams();
@@ -27,6 +29,7 @@ export default function FarmerDetailPage() {
   const backPath = user?.role === 'OWNER' ? '/owner/farmers' : '/manager/farmers';
 
   const [farmer, setFarmer] = useState(null);
+  const [fields, setFields] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -45,7 +48,11 @@ export default function FarmerDetailPage() {
       setFarmer(loaded);
 
       if (loaded?.id) {
-        const bookingsRes = await getFarmerBookings(loaded.id);
+        const [fieldsRes, bookingsRes] = await Promise.all([
+          getFarmerFields(loaded.id),
+          getFarmerBookings(loaded.id),
+        ]);
+        setFields(fieldsRes.data?.fields || []);
         setBookings(bookingsRes.data?.bookings || []);
       }
     } catch (err) {
@@ -184,6 +191,33 @@ export default function FarmerDetailPage() {
               <div className="font-medium">{farmer.address}</div>
             </div>
           </div>
+        </Card>
+
+        <Card title="Registered Fields">
+          <Table
+            columns={[
+              { key: 'fieldName', header: 'Field Name' },
+              {
+                key: 'area',
+                header: 'Registered Area',
+                render: (row) => `${row.area} ${row.areaUnit}`,
+              },
+              { key: 'village', header: 'Village' },
+              { key: 'locationDescription', header: 'Location' },
+              {
+                key: 'isActive',
+                header: 'Status',
+                render: (row) => (
+                  <Badge variant={row.isActive ? 'success' : 'danger'}>
+                    {row.isActive ? 'Active' : 'Inactive'}
+                  </Badge>
+                ),
+              },
+            ]}
+            data={fields}
+            emptyTitle="No registered fields"
+            emptyDescription="No agricultural fields have been registered for this farmer yet."
+          />
         </Card>
 
         <Card title="Booking History">

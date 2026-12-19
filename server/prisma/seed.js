@@ -77,7 +77,7 @@ async function main() {
     }
 
     if (user.role === 'FARMER') {
-      await prisma.farmerProfile.upsert({
+      const farmerProfile = await prisma.farmerProfile.upsert({
         where: { userId: user.id },
         update: {
           address: '12 Main Road, Near Panchayat Bhawan',
@@ -98,6 +98,34 @@ async function main() {
           isActive: true,
         },
       });
+
+      const existingFields = await prisma.farmerField.count({
+        where: { farmerId: farmerProfile.id },
+      });
+      if (existingFields === 0) {
+        await prisma.farmerField.createMany({
+          data: [
+            {
+              farmerId: farmerProfile.id,
+              fieldName: 'North Canal Plot',
+              area: 5.5,
+              areaUnit: 'ACRE',
+              village: 'Kharifpur',
+              locationDescription: 'Adjacent to main irrigation canal, east gate',
+              isActive: true,
+            },
+            {
+              farmerId: farmerProfile.id,
+              fieldName: 'South Orchard Plot',
+              area: 2.0,
+              areaUnit: 'HECTARE',
+              village: 'Kharifpur',
+              locationDescription: 'Behind village warehouse',
+              isActive: true,
+            },
+          ],
+        });
+      }
     }
   }
 

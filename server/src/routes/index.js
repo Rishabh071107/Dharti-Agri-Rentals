@@ -3,6 +3,7 @@ import prisma from '../config/prisma.js';
 import authRoutes from '../modules/auth/auth.routes.js';
 import rbacRoutes from './rbac.routes.js';
 import farmerRoutes from '../modules/farmers/farmer.routes.js';
+import fieldRoutes from '../modules/fields/field.routes.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
 
 const router = Router();
@@ -30,5 +31,6 @@ router.get('/health', async (_req, res) => {
 router.use('/auth', authRoutes);
 router.use('/rbac', rbacRoutes);
 router.use('/farmers', farmerRoutes);
+router.use('/fields', fieldRoutes);
 
 export default router;

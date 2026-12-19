@@ -60,4 +60,11 @@ router.get(
   farmerController.getBookings
 );
 
+router.get(
+  '/:id/fields',
+  authorize(ROLES.OWNER, ROLES.MANAGER, ROLES.FARMER),
+  validate({ params: farmerIdParamSchema }),
+  farmerController.getFields
+);
+
 export default router;

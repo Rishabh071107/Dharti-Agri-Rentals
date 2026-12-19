@@ -1,5 +1,6 @@
 import { sendSuccess, sendPaginated } from '../../utils/apiResponse.js';
 import * as farmerService from './farmer.service.js';
+import * as fieldService from '../fields/field.service.js';
 
 export async function list(req, res, next) {
   try {
@@ -82,6 +83,18 @@ export async function getBookings(req, res, next) {
     return sendSuccess(res, {
       message: 'Farmer bookings retrieved successfully',
       data: { bookings },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getFields(req, res, next) {
+  try {
+    const fields = await fieldService.getFieldsByFarmerId(req.params.id, req.user);
+    return sendSuccess(res, {
+      message: 'Farmer fields retrieved successfully',
+      data: { fields },
     });
   } catch (err) {
     return next(err);

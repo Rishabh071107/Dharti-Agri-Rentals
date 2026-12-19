@@ -71,13 +71,14 @@ export default function OwnerDashboardPage() {
       .then(([machRes, opRes, farmerRes]) => {
         setMachineryOptions(machRes.data || []);
         setOperatorOptions(opRes.data?.operators || []);
-        const villages = Array.from(
-          new Set(
-            (farmerRes.data || [])
-              .map((f) => f.village?.trim())
-              .filter(Boolean)
-          )
-        ).sort((a, b) => a.localeCompare(b));
+        const villageMap = new Map();
+        for (const f of farmerRes.data || []) {
+          const v = f.village?.trim();
+          if (v && !villageMap.has(v.toLowerCase())) {
+            villageMap.set(v.toLowerCase(), v);
+          }
+        }
+        const villages = Array.from(villageMap.values()).sort((a, b) => a.localeCompare(b));
         setVillageOptions(villages);
       })
       .catch(() => {});
@@ -209,7 +210,7 @@ export default function OwnerDashboardPage() {
               { value: '', label: 'All Operators' },
               ...operatorOptions.map((op) => ({
                 value: op.id,
-                label: `${op.user?.name || 'Operator'} (${op.operatorCode})`,
+                label: `${op.user?.name || 'Operator'} (${op.employeeCode || 'OP'})`,
               })),
             ]}
           />

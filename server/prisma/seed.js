@@ -538,6 +538,7 @@ async function main() {
         status: 'OVERDUE',
         dueDate: new Date('2026-12-10T00:00:00.000Z'),
         notes: 'Overdue invoice for testing follow-up collections.',
+        village: 'Kharifpur',
         item: {
           description: 'Sonalika DI 745 Rotavator — Field Service (JOB-2026-9004)',
           quantity: '2.00',
@@ -546,7 +547,133 @@ async function main() {
           total: '2400.00',
         },
       },
+      {
+        invoiceNumber: 'INV-2026-9005',
+        jobId: 'seed-job-9005',
+        jobNumberSnapshot: 'JOB-2026-9005',
+        machineryNameSnapshot: 'Mahindra Arjun Novo 605',
+        completedAreaSnapshot: '5.00',
+        areaUnitSnapshot: 'ACRE',
+        subtotal: '6000.00',
+        discount: '0.00',
+        taxRate: '0.00',
+        taxAmount: '0.00',
+        totalAmount: '6000.00',
+        paidAmount: '6000.00',
+        balanceAmount: '0.00',
+        status: 'PAID',
+        dueDate: new Date('2026-12-29T00:00:00.000Z'),
+        notes: 'Devgarh ploughing service settled via UPI.',
+        village: 'Devgarh',
+        item: {
+          description: 'Mahindra Arjun Novo 605 — Field Service (JOB-2026-9005)',
+          quantity: '5.00',
+          unit: 'ACRE',
+          unitRate: '1200.00',
+          total: '6000.00',
+        },
+      },
+      {
+        invoiceNumber: 'INV-2026-9006',
+        jobId: 'seed-job-9006',
+        jobNumberSnapshot: 'JOB-2026-9006',
+        machineryNameSnapshot: 'Preet 987 Combine',
+        completedAreaSnapshot: '4.50',
+        areaUnitSnapshot: 'ACRE',
+        subtotal: '12600.00',
+        discount: '0.00',
+        taxRate: '0.00',
+        taxAmount: '0.00',
+        totalAmount: '12600.00',
+        paidAmount: '8000.00',
+        balanceAmount: '4600.00',
+        status: 'PARTIALLY_PAID',
+        dueDate: new Date('2026-12-30T00:00:00.000Z'),
+        notes: 'Sonpur combine harvesting - partial payment collected.',
+        village: 'Sonpur',
+        item: {
+          description: 'Preet 987 Combine — Harvesting (JOB-2026-9006)',
+          quantity: '4.50',
+          unit: 'ACRE',
+          unitRate: '2800.00',
+          total: '12600.00',
+        },
+      },
+      {
+        invoiceNumber: 'INV-2026-9007',
+        jobId: 'seed-job-9007',
+        jobNumberSnapshot: 'JOB-2026-9007',
+        machineryNameSnapshot: 'Shaktiman Regular 7ft Rotavator',
+        completedAreaSnapshot: '6.00',
+        areaUnitSnapshot: 'ACRE',
+        subtotal: '5400.00',
+        discount: '0.00',
+        taxRate: '0.00',
+        taxAmount: '0.00',
+        totalAmount: '5400.00',
+        paidAmount: '5400.00',
+        balanceAmount: '0.00',
+        status: 'PAID',
+        dueDate: new Date('2026-12-27T00:00:00.000Z'),
+        notes: 'Nandgaon rotavator service paid in full.',
+        village: 'Nandgaon',
+        item: {
+          description: 'Shaktiman Regular 7ft Rotavator — Field Service (JOB-2026-9007)',
+          quantity: '6.00',
+          unit: 'ACRE',
+          unitRate: '900.00',
+          total: '5400.00',
+        },
+      },
+      {
+        invoiceNumber: 'INV-2026-9008',
+        jobId: 'seed-job-9008',
+        jobNumberSnapshot: 'JOB-2026-9008',
+        machineryNameSnapshot: 'Fieldking 11-Tyne Seed Drill',
+        completedAreaSnapshot: '3.00',
+        areaUnitSnapshot: 'ACRE',
+        subtotal: '2550.00',
+        discount: '0.00',
+        taxRate: '0.00',
+        taxAmount: '0.00',
+        totalAmount: '2550.00',
+        paidAmount: '1500.00',
+        balanceAmount: '1050.00',
+        status: 'PARTIALLY_PAID',
+        dueDate: new Date('2026-12-31T00:00:00.000Z'),
+        notes: 'Pipariya seed drill work - advance paid.',
+        village: 'Pipariya',
+        item: {
+          description: 'Fieldking 11-Tyne Seed Drill — Sowing (JOB-2026-9008)',
+          quantity: '3.00',
+          unit: 'ACRE',
+          unitRate: '850.00',
+          total: '2550.00',
+        },
+      },
     ];
+
+    const farmersByVillage = new Map();
+    const allFarmerProfiles = await prisma.farmerProfile.findMany({ include: { user: true } });
+    for (const fp of allFarmerProfiles) {
+      if (fp.village && !farmersByVillage.has(fp.village.toLowerCase())) {
+        farmersByVillage.set(fp.village.toLowerCase(), fp);
+      }
+    }
+
+    const allMachines = await prisma.machinery.findMany();
+    const machinesByCode = Object.fromEntries(allMachines.map((m) => [m.machineCode, m]));
+
+    const invoiceMachineCodeByNumber = {
+      'INV-2026-9001': 'MCH-TRC-002',
+      'INV-2026-9002': 'MCH-SDR-001',
+      'INV-2026-9003': 'MCH-HRV-001',
+      'INV-2026-9004': 'MCH-RTV-002',
+      'INV-2026-9005': 'MCH-TRC-001',
+      'INV-2026-9006': 'MCH-HRV-002',
+      'INV-2026-9007': 'MCH-RTV-001',
+      'INV-2026-9008': 'MCH-SDR-001',
+    };
 
     const seededInvoices = {};
     for (const inv of sampleInvoices) {
@@ -554,18 +681,24 @@ async function main() {
         where: { invoiceNumber: inv.invoiceNumber },
       });
 
+      const targetVillage = inv.village || 'Kharifpur';
+      const villageFarmer = farmersByVillage.get(targetVillage.toLowerCase());
+      const targetUser = villageFarmer?.user || farmerUser;
+      const linkedMachine = machinesByCode[invoiceMachineCodeByNumber[inv.invoiceNumber]] || null;
+
       if (!existing) {
         const created = await prisma.invoice.create({
           data: {
             invoiceNumber: inv.invoiceNumber,
             jobId: inv.jobId,
-            farmerId: farmerUser.id,
-            farmerUserId: farmerUser.id,
-            farmerNameSnapshot: farmerUser.name,
-            farmerPhoneSnapshot: farmerUser.phone,
-            farmerVillageSnapshot: 'Anandpur',
+            farmerId: targetUser.id,
+            farmerUserId: targetUser.id,
+            farmerNameSnapshot: targetUser.name,
+            farmerPhoneSnapshot: targetUser.phone,
+            farmerVillageSnapshot: targetVillage,
+            machineryId: linkedMachine?.id || null,
             jobNumberSnapshot: inv.jobNumberSnapshot,
-            machineryNameSnapshot: inv.machineryNameSnapshot,
+            machineryNameSnapshot: linkedMachine?.name || inv.machineryNameSnapshot,
             completedAreaSnapshot: inv.completedAreaSnapshot,
             areaUnitSnapshot: inv.areaUnitSnapshot,
             subtotal: inv.subtotal,
@@ -614,6 +747,38 @@ async function main() {
         paymentMethod: 'BANK_TRANSFER',
         paymentReference: 'NEFT-SEED-9003',
         notes: 'Advance bank transfer',
+      },
+      {
+        paymentNumber: 'PAY-2026-9004',
+        invoiceId: seededInvoices['INV-2026-9005'].id,
+        amount: '6000.00',
+        paymentMethod: 'UPI',
+        paymentReference: 'UPI-SEED-9004',
+        notes: 'Devgarh full settlement via UPI',
+      },
+      {
+        paymentNumber: 'PAY-2026-9005',
+        invoiceId: seededInvoices['INV-2026-9006'].id,
+        amount: '8000.00',
+        paymentMethod: 'CASH',
+        paymentReference: null,
+        notes: 'Sonpur partial cash payment',
+      },
+      {
+        paymentNumber: 'PAY-2026-9006',
+        invoiceId: seededInvoices['INV-2026-9007'].id,
+        amount: '5400.00',
+        paymentMethod: 'UPI',
+        paymentReference: 'UPI-SEED-9006',
+        notes: 'Nandgaon full settlement via UPI',
+      },
+      {
+        paymentNumber: 'PAY-2026-9007',
+        invoiceId: seededInvoices['INV-2026-9008'].id,
+        amount: '1500.00',
+        paymentMethod: 'CASH',
+        paymentReference: null,
+        notes: 'Pipariya advance cash payment',
       },
     ];
 

@@ -346,8 +346,152 @@ async function main() {
     }
   }
 
+  const operatorUser = await prisma.user.findUnique({
+    where: { email: 'operator@dhartiagri.local' },
+    include: { operatorProfile: true },
+  });
+
+  if (managerUser && operatorUser) {
+    const sampleFuel = [
+      {
+        id: '00000000-0000-4000-8000-000000009101',
+        machineryId: 'seed-mach-9001',
+        machineryNameSnapshot: 'John Deere 5050D Tractor',
+        machineCodeSnapshot: 'TR-9001',
+        jobId: 'seed-job-9001',
+        jobNumberSnapshot: 'JOB-2026-9001',
+        quantityLitres: '45.00',
+        pricePerLitre: '94.00',
+        totalCost: '4230.00',
+        fuelDate: new Date('2026-12-16T08:30:00.000Z'),
+        supplier: 'IndianOil Highway Pump',
+        meterReading: '1245.50',
+        recordedById: operatorUser.id,
+        notes: 'Full tank before ploughing job.',
+      },
+      {
+        id: '00000000-0000-4000-8000-000000009102',
+        machineryId: 'seed-mach-9002',
+        machineryNameSnapshot: 'Mahindra 575 DI',
+        machineCodeSnapshot: 'TR-9002',
+        jobId: 'seed-job-9002',
+        jobNumberSnapshot: 'JOB-2026-9002',
+        quantityLitres: '30.00',
+        pricePerLitre: '94.50',
+        totalCost: '2835.00',
+        fuelDate: new Date('2026-12-17T11:00:00.000Z'),
+        supplier: 'HPCL Kisan Seva Kendra',
+        meterReading: '890.00',
+        recordedById: managerUser.id,
+        notes: 'Diesel top-up for seed drill run.',
+      },
+      {
+        id: '00000000-0000-4000-8000-000000009103',
+        machineryId: 'seed-mach-9003',
+        machineryNameSnapshot: 'Swaraj 744 FE Harvester',
+        machineCodeSnapshot: 'HV-9003',
+        quantityLitres: '60.00',
+        pricePerLitre: '95.00',
+        totalCost: '5700.00',
+        fuelDate: new Date('2026-12-18T07:45:00.000Z'),
+        supplier: 'Bharat Petroleum Station',
+        recordedById: operatorUser.id,
+        notes: 'Harvester bulk diesel purchase.',
+      },
+    ];
+
+    for (const fuel of sampleFuel) {
+      await prisma.fuelRecord.upsert({
+        where: { id: fuel.id },
+        update: {},
+        create: fuel,
+      });
+    }
+
+    if (operatorUser.operatorProfile) {
+      const samplePayrolls = [
+        {
+          payrollNumber: 'PAYROLL-2026-9001',
+          operatorId: operatorUser.operatorProfile.id,
+          periodStart: new Date('2026-11-16T00:00:00.000Z'),
+          periodEnd: new Date('2026-11-30T23:59:59.000Z'),
+          totalVerifiedHours: '18.00',
+          hourlyRateSnapshot: '250.00',
+          grossAmount: '4500.00',
+          adjustments: '0.00',
+          finalAmount: '4500.00',
+          status: 'PAID',
+          approvedById: managerUser.id,
+          approvedAt: new Date('2026-12-01T10:00:00.000Z'),
+          paidAt: new Date('2026-12-02T14:00:00.000Z'),
+          paymentReference: 'NEFT-PAYROLL-9001',
+          createdById: managerUser.id,
+          notes: 'November second-half verified hours payout.',
+          items: [
+            {
+              jobId: 'seed-payroll-job-9001',
+              jobNumberSnapshot: 'JOB-2026-9001',
+              workDate: new Date('2026-11-22T12:00:00.000Z'),
+              verifiedHours: '10.00',
+              hourlyRateSnapshot: '250.00',
+              amount: '2500.00',
+            },
+            {
+              jobId: 'seed-payroll-job-9002',
+              jobNumberSnapshot: 'JOB-2026-9002',
+              workDate: new Date('2026-11-28T16:00:00.000Z'),
+              verifiedHours: '8.00',
+              hourlyRateSnapshot: '250.00',
+              amount: '2000.00',
+            },
+          ],
+        },
+        {
+          payrollNumber: 'PAYROLL-2026-9002',
+          operatorId: operatorUser.operatorProfile.id,
+          periodStart: new Date('2026-12-01T00:00:00.000Z'),
+          periodEnd: new Date('2026-12-15T23:59:59.000Z'),
+          totalVerifiedHours: '12.00',
+          hourlyRateSnapshot: '250.00',
+          grossAmount: '3000.00',
+          adjustments: '200.00',
+          adjustmentReason: 'Inter-village travel allowance',
+          finalAmount: '3200.00',
+          status: 'CALCULATED',
+          createdById: managerUser.id,
+          notes: 'Awaiting manager approval and payout.',
+          items: [
+            {
+              jobId: 'seed-payroll-job-9003',
+              jobNumberSnapshot: 'JOB-2026-9003',
+              workDate: new Date('2026-12-10T15:00:00.000Z'),
+              verifiedHours: '12.00',
+              hourlyRateSnapshot: '250.00',
+              amount: '3000.00',
+            },
+          ],
+        },
+      ];
+
+      for (const pr of samplePayrolls) {
+        const existing = await prisma.payrollRecord.findUnique({
+          where: { payrollNumber: pr.payrollNumber },
+        });
+        if (!existing) {
+          const { items, ...payrollData } = pr;
+          await prisma.payrollRecord.create({
+            data: {
+              ...payrollData,
+              items: { create: items },
+            },
+          });
+        }
+      }
+    }
+  }
+
   console.log(
-    'Seeded 5 development role accounts, 4 sample invoices, 3 sample payments, and 4 maintenance records successfully.'
+    'Seeded 5 development role accounts, 4 invoices, 3 payments, 4 maintenance, 3 fuel, and 2 payroll records successfully.'
   );
 }
 

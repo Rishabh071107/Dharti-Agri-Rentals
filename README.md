@@ -107,3 +107,46 @@ dharti-agri-rentals/
 ---
 
 *Building smarter agricultural rental operations through technology.* 🌱
+
+---
+
+## 🚀 Foundation Setup & Developer Guide
+
+### Prerequisites
+- Node.js `v22+` and `npm`
+- PostgreSQL running locally (default port `5432`)
+
+### Environment Configuration
+- Backend: copy `server/.env.example` to `server/.env` and set `DATABASE_URL` and `JWT_SECRET`.
+- Frontend: copy `client/.env.example` to `client/.env` if overriding `VITE_API_BASE_URL` (defaults to `http://localhost:5000/api/v1`).
+
+### Running Locally
+```bash
+# Backend
+cd server
+npm install
+npx prisma generate
+npx prisma migrate dev
+npm run dev
+
+# Frontend
+cd client
+npm install
+npm run dev
+```
+
+### Verification Commands
+```bash
+# Backend tests (Auth, RBAC, Infrastructure, Integration)
+cd server && npm test
+
+# Frontend production build
+cd client && npm run build
+```
+
+### Shared Foundation Conventions
+- **API Prefix:** `/api/v1` with standard `{ success, message, data, errors? }` responses (`server/src/utils/apiResponse.js`).
+- **Auth & RBAC:** `authenticate` (`server/src/middleware/auth.middleware.js`), `authorize(...roles)` (`server/src/middleware/role.middleware.js`), and `authorizeSelfOrRoles` (`server/src/middleware/ownership.middleware.js`).
+- **Validation & Errors:** Zod `validate({ body, params, query })` (`server/src/middleware/validate.middleware.js`), `AppError`, and centralized `errorHandler`.
+- **Database:** Shared Prisma schema at `server/prisma/schema.prisma` using `server/src/config/prisma.js`.
+- **Frontend UI:** Centralized plain CSS in `client/src/styles/` (no Tailwind CSS), shared components in `client/src/components/ui/` and `client/src/components/layout/`, and role navigation in `client/src/config/navigation.js`.

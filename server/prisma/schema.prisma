@@ -89,6 +89,7 @@ model User {
   approvedPayrolls    PayrollRecord[]      @relation("PayrollApprovedBy")
   createdSubsidies    SubsidyApplication[] @relation("SubsidyCreatedBy")
   auditLogs           AuditLog[]
+  notifications       Notification[]
 
   @@index([role])
 }
@@ -587,4 +588,44 @@ model AuditLog {
   @@index([userId])
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+}
+
+enum NotificationCategory {
+  BOOKING
+  SCHEDULING
+  JOB
+  INVOICE
+  PAYMENT
+  MAINTENANCE
+  FUEL
+  PAYROLL
+  SUBSIDY
+  SYSTEM
+}
+
+model Notification {
+  id        String               @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  type      NotificationType     @default(INFO)
+  category  NotificationCategory @default(SYSTEM)
+  isRead    Boolean              @default(false)
+  readAt    DateTime?
+  actionUrl String?
+  metadata  Json?
+  dedupeKey String?
+  createdAt DateTime             @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@index([userId, dedupeKey])
 }

@@ -54,6 +54,19 @@ export async function getInvoiceSummary(req, res, next) {
   }
 }
 
+export async function listFarmersForInvoicing(_req, res, next) {
+  try {
+    const farmers = await invoiceService.listFarmersForInvoicing();
+    return sendSuccess(res, {
+      status: 200,
+      message: 'Farmers retrieved successfully',
+      data: farmers,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 export async function getInvoiceById(req, res, next) {
   try {
     const invoice = await invoiceService.getInvoiceById({

@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, FormField, Input, Modal, Select, Textarea } from '../../../components/ui';
-import { generateInvoice } from '../invoiceApi';
+import { generateInvoice, getInvoiceFarmers } from '../invoiceApi';
 
 const INITIAL_FORM = {
   jobId: '',
   jobNumber: '',
   farmerId: '',
+  farmerUserId: '',
   farmerName: '',
   farmerPhone: '',
   farmerVillage: '',
@@ -23,9 +24,59 @@ const INITIAL_FORM = {
 
 export default function GenerateInvoiceModal({ isOpen, onClose, onCreated }) {
   const [form, setForm] = useState(INITIAL_FORM);
+  const [farmers, setFarmers] = useState([]);
+  const [selectedFarmerKey, setSelectedFarmerKey] = useState('');
   const [additionalItems, setAdditionalItems] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    getInvoiceFarmers()
+      .then((res) => {
+        const list = res.data || [];
+        setFarmers(list);
+        if (list.length > 0) {
+          const first = list[0];
+          setSelectedFarmerKey(first.farmerId);
+          setForm((prev) => ({
+            ...prev,
+            farmerId: first.farmerId,
+            farmerUserId: first.farmerUserId || '',
+            farmerName: first.name,
+            farmerPhone: first.phone || '',
+            farmerVillage: first.village || prev.farmerVillage,
+          }));
+        }
+      })
+      .catch(() => setFarmers([]));
+  }, [isOpen]);
+
+  const handleFarmerSelect = (e) => {
+    const val = e.target.value;
+    setSelectedFarmerKey(val);
+    if (val === '__custom__') {
+      setForm((prev) => ({
+        ...prev,
+        farmerId: '',
+        farmerUserId: '',
+        farmerName: '',
+        farmerPhone: '',
+      }));
+      return;
+    }
+    const match = farmers.find((f) => f.farmerId === val);
+    if (match) {
+      setForm((prev) => ({
+        ...prev,
+        farmerId: match.farmerId,
+        farmerUserId: match.farmerUserId || '',
+        farmerName: match.name,
+        farmerPhone: match.phone || '',
+        farmerVillage: match.village || prev.farmerVillage,
+      }));
+    }
+  };
 
   const handleChange = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -94,6 +145,7 @@ export default function GenerateInvoiceModal({ isOpen, onClose, onCreated }) {
         jobContext: {
           jobNumber: form.jobNumber.trim() || undefined,
           farmerId: form.farmerId.trim(),
+          farmerUserId: form.farmerUserId || undefined,
           farmerName: form.farmerName.trim(),
           farmerPhone: form.farmerPhone.trim() || undefined,
           farmerVillage: form.farmerVillage.trim() || undefined,
@@ -141,6 +193,20 @@ export default function GenerateInvoiceModal({ isOpen, onClose, onCreated }) {
           Totals are calculated on the backend and the rental rate is preserved as a historical snapshot.
         </p>
 
+        <FormField label="Select Registered Farmer" required>
+          <Select
+            value={selectedFarmerKey}
+            onChange={handleFarmerSelect}
+            options={[
+              ...farmers.map((f) => ({
+                value: f.farmerId,
+                label: `${f.name}${f.email ? ` (${f.email})` : ''}`,
+              })),
+              { value: '__custom__', label: 'Custom / Manual Farmer Entry' },
+            ]}
+          />
+        </FormField>
+
         <div className="form-grid-2">
           <FormField label="Verified Job ID" required>
             <Input
@@ -162,6 +228,7 @@ export default function GenerateInvoiceModal({ isOpen, onClose, onCreated }) {
               value={form.farmerId}
               onChange={handleChange('farmerId')}
               placeholder="e.g. farmer-001"
+              readOnly={selectedFarmerKey !== '__custom__' && farmers.length > 0}
               required
             />
           </FormField>
@@ -170,6 +237,7 @@ export default function GenerateInvoiceModal({ isOpen, onClose, onCreated }) {
               value={form.farmerName}
               onChange={handleChange('farmerName')}
               placeholder="e.g. Ramesh Patel"
+              readOnly={selectedFarmerKey !== '__custom__' && farmers.length > 0}
               required
             />
           </FormField>

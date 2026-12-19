@@ -18,6 +18,12 @@ const router = Router();
 router.use(authenticate);
 
 router.get(
+  '/farmers',
+  authorize(ROLES.OWNER, ROLES.MANAGER),
+  invoiceController.listFarmersForInvoicing
+);
+
+router.get(
   '/summary',
   authorize(ROLES.OWNER, ROLES.MANAGER, ROLES.FARMER),
   invoiceController.getInvoiceSummary

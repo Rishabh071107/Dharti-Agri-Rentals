@@ -303,6 +303,42 @@ export async function getInvoiceSummary({ user }) {
   };
 }
 
+export async function listFarmersForInvoicing() {
+  if (typeof prisma.farmerProfile?.findMany === 'function') {
+    const profiles = await prisma.farmerProfile.findMany({
+      include: {
+        user: { select: { id: true, name: true, email: true, phone: true, isActive: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return profiles
+      .filter((p) => p.user?.isActive !== false)
+      .map((p) => ({
+        farmerId: p.id,
+        farmerUserId: p.userId,
+        name: p.user?.name || 'Farmer',
+        email: p.user?.email || null,
+        phone: p.user?.phone || null,
+        village: p.village || null,
+      }));
+  }
+
+  const users = await prisma.user.findMany({
+    where: { role: 'FARMER', isActive: true },
+    orderBy: { name: 'asc' },
+    select: { id: true, name: true, email: true, phone: true },
+  });
+
+  return users.map((u) => ({
+    farmerId: u.id,
+    farmerUserId: u.id,
+    name: u.name,
+    email: u.email,
+    phone: u.phone || null,
+    village: null,
+  }));
+}
+
 async function assertInvoiceAccess(invoice, user) {
   if (!invoice) {
     throw new AppError('Invoice not found', 404);

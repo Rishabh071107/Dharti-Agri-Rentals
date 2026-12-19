@@ -13,6 +13,11 @@ export async function getInvoiceSummary() {
   return response.data;
 }
 
+export async function getInvoiceFarmers() {
+  const response = await apiClient.get('/invoices/farmers');
+  return response.data;
+}
+
 export async function getInvoiceById(id) {
   const response = await apiClient.get(`/invoices/${id}`);
   return response.data;

@@ -21,6 +21,7 @@ pnpm-debug.log*
 # Prisma & PostgreSQL
 prisma/dev.db*
 *.sql
+!server/prisma/migrations/**/*.sql
 *.dump
 
 # OS & Editor

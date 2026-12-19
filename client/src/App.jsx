@@ -8,6 +8,8 @@ import UnauthorizedPage from './pages/UnauthorizedPage';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { Card, Badge, Loader } from './components/ui';
 import { ROLES, getDashboardRouteForRole } from './config/navigation';
+import InvoicesPage from './features/invoices/pages/InvoicesPage';
+import InvoiceDetailPage from './features/invoices/pages/InvoiceDetailPage';
 
 function RoleHomeRedirect() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -54,10 +56,50 @@ export default function App() {
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
           <Route
+            path="/owner/finance"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <InvoicesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/invoices"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <InvoicesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/invoices/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <InvoiceDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/owner/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
                 <RoleWorkspacePlaceholder title="Owner Workspace" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/invoices"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <InvoicesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/invoices/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <InvoiceDetailPage />
               </ProtectedRoute>
             }
           />
@@ -74,6 +116,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
                 <RoleWorkspacePlaceholder title="Operator Workspace" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/invoices"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <InvoicesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/invoices/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <InvoiceDetailPage />
               </ProtectedRoute>
             }
           />

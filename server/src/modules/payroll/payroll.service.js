@@ -104,6 +104,61 @@ export async function listOperators() {
   });
 }
 
+export async function listEligibleJobsForPayroll() {
+  const usedItems = await prisma.payrollItem.findMany({
+    where: { payrollRecord: { status: { not: 'CANCELLED' } } },
+    select: { jobId: true },
+  });
+  const usedJobIds = new Set(usedItems.map((i) => i.jobId));
+
+  if (typeof prisma.job?.findMany === 'function') {
+    const jobs = await prisma.job.findMany({
+      where: { status: 'VERIFIED' },
+      orderBy: { actualEnd: 'desc' },
+      take: 50,
+    });
+    return jobs
+      .filter((j) => !usedJobIds.has(j.id))
+      .map((j) => {
+        const hours =
+          j.actualStart && j.actualEnd
+            ? Math.max(0.5, Number(((new Date(j.actualEnd) - new Date(j.actualStart)) / 3600000).toFixed(2)))
+            : 4;
+        return {
+          jobId: j.id,
+          jobNumber: j.jobNumber,
+          machineryName: j.machinery?.name || 'Machinery',
+          workDate: (j.actualEnd || j.createdAt).toISOString().slice(0, 10),
+          suggestedHours: hours,
+        };
+      });
+  }
+
+  const invoices = await prisma.invoice.findMany({
+    where: { status: { not: 'CANCELLED' } },
+    orderBy: { issuedAt: 'desc' },
+    take: 50,
+    select: {
+      jobId: true,
+      jobNumberSnapshot: true,
+      machineryNameSnapshot: true,
+      farmerNameSnapshot: true,
+      issuedAt: true,
+    },
+  });
+
+  return invoices
+    .filter((inv) => !usedJobIds.has(inv.jobId))
+    .map((inv) => ({
+      jobId: inv.jobId,
+      jobNumber: inv.jobNumberSnapshot || inv.jobId,
+      machineryName: inv.machineryNameSnapshot || 'Machinery',
+      farmerName: inv.farmerNameSnapshot,
+      workDate: new Date(inv.issuedAt).toISOString().slice(0, 10),
+      suggestedHours: 4,
+    }));
+}
+
 export async function updateOperatorWage({ operatorId, hourlyWage, user, ipAddress }) {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.operatorProfile.findUnique({

@@ -14,6 +14,19 @@ export async function listOperators(_req, res, next) {
   }
 }
 
+export async function listEligibleJobsForPayroll(_req, res, next) {
+  try {
+    const jobs = await payrollService.listEligibleJobsForPayroll();
+    return sendSuccess(res, {
+      status: 200,
+      message: 'Eligible verified jobs retrieved successfully',
+      data: jobs,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 export async function updateOperatorWage(req, res, next) {
   try {
     const updated = await payrollService.updateOperatorWage({

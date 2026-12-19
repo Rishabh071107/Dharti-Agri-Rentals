@@ -29,6 +29,12 @@ router.get(
   payrollController.listOperators
 );
 
+router.get(
+  '/eligible-jobs',
+  authorize(ROLES.OWNER, ROLES.MANAGER),
+  payrollController.listEligibleJobsForPayroll
+);
+
 router.patch(
   '/operators/:operatorId/wage',
   authorize(ROLES.OWNER),

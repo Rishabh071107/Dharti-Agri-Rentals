@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, FormField, Input, Modal, Select, Textarea } from '../../../components/ui';
 import { formatCurrency } from '../../invoices/invoiceUtils';
-import { calculatePayroll, getOperators } from '../payrollApi';
+import { calculatePayroll, getEligibleJobsForPayroll, getOperators } from '../payrollApi';
 
 export default function CalculatePayrollModal({ isOpen, onClose, onCreated }) {
   const formRef = useRef(null);
   const [operators, setOperators] = useState([]);
+  const [eligibleJobs, setEligibleJobs] = useState([]);
   const [operatorId, setOperatorId] = useState('');
   const [periodStart, setPeriodStart] = useState('2026-12-16');
   const [periodEnd, setPeriodEnd] = useState('2026-12-31');
@@ -14,7 +15,7 @@ export default function CalculatePayrollModal({ isOpen, onClose, onCreated }) {
   const [adjustmentReason, setAdjustmentReason] = useState('');
   const [notes, setNotes] = useState('');
   const [jobs, setJobs] = useState([
-    { jobId: '', jobNumber: '', verifiedHours: '', workDate: '' },
+    { jobId: '', jobNumber: '', verifiedHours: '4', workDate: '2026-12-20' },
   ]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -27,16 +28,54 @@ export default function CalculatePayrollModal({ isOpen, onClose, onCreated }) {
     setAdjustments('0');
     setAdjustmentReason('');
     setNotes('');
-    setJobs([{ jobId: '', jobNumber: '', verifiedHours: '', workDate: '' }]);
 
-    getOperators()
-      .then((res) => {
-        const list = res.data || [];
-        setOperators(list);
-        if (list.length > 0) setOperatorId(list[0].id);
-      })
-      .catch(() => setOperators([]));
+    Promise.all([
+      getOperators().catch(() => ({ data: [] })),
+      getEligibleJobsForPayroll().catch(() => ({ data: [] })),
+    ]).then(([opRes, jobRes]) => {
+      const list = opRes.data || [];
+      setOperators(list);
+      if (list.length > 0) setOperatorId(list[0].id);
+
+      const eJobs = jobRes.data || [];
+      setEligibleJobs(eJobs);
+      if (eJobs.length > 0) {
+        const first = eJobs[0];
+        setJobs([
+          {
+            jobId: first.jobId,
+            jobNumber: first.jobNumber,
+            verifiedHours: String(first.suggestedHours || 4),
+            workDate: first.workDate || '2026-12-20',
+          },
+        ]);
+      } else {
+        setJobs([
+          {
+            jobId: `job-${Date.now().toString().slice(-5)}`,
+            jobNumber: `JOB-${Date.now().toString().slice(-4)}`,
+            verifiedHours: '4',
+            workDate: '2026-12-20',
+          },
+        ]);
+      }
+    });
   }, [isOpen]);
+
+  const handleQuickPickJob = (e) => {
+    const pickedId = e.target.value;
+    if (!pickedId) return;
+    const match = eligibleJobs.find((j) => j.jobId === pickedId);
+    if (!match) return;
+    setJobs([
+      {
+        jobId: match.jobId,
+        jobNumber: match.jobNumber,
+        verifiedHours: String(match.suggestedHours || 4),
+        workDate: match.workDate || '2026-12-20',
+      },
+    ]);
+  };
 
   const selectedOp = operators.find((op) => op.id === operatorId);
   const totalHours = jobs.reduce((sum, j) => sum + Number(j.verifiedHours || 0), 0);
@@ -175,6 +214,21 @@ export default function CalculatePayrollModal({ isOpen, onClose, onCreated }) {
               <Plus size={14} /> Add Job
             </Button>
           </div>
+          {eligibleJobs.length > 0 && (
+            <FormField label="Quick-Fill from Unpaid Verified Jobs">
+              <Select
+                value=""
+                onChange={handleQuickPickJob}
+                options={[
+                  { value: '', label: 'Select a verified job to auto-fill...' },
+                  ...eligibleJobs.map((j) => ({
+                    value: j.jobId,
+                    label: `${j.jobNumber} — ${j.machineryName}${j.farmerName ? ` (${j.farmerName})` : ''}`,
+                  })),
+                ]}
+              />
+            </FormField>
+          )}
           {jobs.map((job, idx) => (
             <div key={idx} className="invoice-extra-item-row">
               <Input

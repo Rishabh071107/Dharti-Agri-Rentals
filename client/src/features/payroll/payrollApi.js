@@ -23,6 +23,11 @@ export async function getOperators() {
   return response.data;
 }
 
+export async function getEligibleJobsForPayroll() {
+  const response = await apiClient.get('/payroll/eligible-jobs');
+  return response.data;
+}
+
 export async function updateOperatorWage(operatorId, hourlyWage) {
   const response = await apiClient.patch(`/payroll/operators/${operatorId}/wage`, { hourlyWage });
   return response.data;

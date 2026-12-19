@@ -22,6 +22,7 @@ export const ROLE_NAV_ITEMS = Object.freeze({
   [ROLES.OWNER]: [
     { group: 'OVERVIEW', label: 'Dashboard', shortLabel: 'Dashboard', path: '/owner/dashboard' },
     { group: 'OPERATIONS', label: 'Bookings', shortLabel: 'Bookings', path: '/owner/bookings' },
+    { group: 'OPERATIONS', label: 'Scheduling', shortLabel: 'Scheduling', path: '/owner/scheduling' },
     { group: 'OPERATIONS', label: 'Machinery', shortLabel: 'Machinery', path: '/owner/machinery' },
     { group: 'OPERATIONS', label: 'Farmers', shortLabel: 'Farmers', path: '/owner/farmers' },
     { group: 'OPERATIONS', label: 'Fields', shortLabel: 'Fields', path: '/owner/fields' },

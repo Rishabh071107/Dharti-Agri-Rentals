@@ -41,6 +41,12 @@ enum BookingStatus {
   COMPLETED
 }
 
+enum AllocationStatus {
+  ACTIVE
+  CANCELLED
+  COMPLETED
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -52,9 +58,10 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  operatorProfile OperatorProfile?
-  farmerProfile   FarmerProfile?
-  reviewedBookings Booking[]       @relation("BookingReviewer")
+  operatorProfile     OperatorProfile?
+  farmerProfile       FarmerProfile?
+  reviewedBookings    Booking[]            @relation("BookingReviewer")
+  approvedAllocations ScheduleAllocation[] @relation("AllocationApprover")
 
   @@index([role])
 }
@@ -135,6 +142,7 @@ model Machinery {
 
   category MachineryCategory @relation(fields: [categoryId], references: [id])
   requestedBookings Booking[]
+  allocations       ScheduleAllocation[]
 
   @@index([categoryId])
   @@index([status])
@@ -166,11 +174,38 @@ model Booking {
   machineryCategory MachineryCategory @relation(fields: [machineryCategoryId], references: [id])
   requestedMachine  Machinery?        @relation(fields: [requestedMachineId], references: [id])
   reviewedBy        User?             @relation("BookingReviewer", fields: [reviewedById], references: [id])
+  allocation        ScheduleAllocation?
 
   @@index([farmerId])
   @@index([fieldId])
   @@index([status])
   @@index([preferredDate])
+}
+
+model ScheduleAllocation {
+  id                     String           @id @default(uuid())
+  bookingId              String           @unique
+  machineryId            String
+  operatorId             String
+  scheduledStart         DateTime
+  scheduledEnd           DateTime
+  bufferMinutes          Int              @default(30)
+  estimatedTravelMinutes Int              @default(0)
+  notes                  String?
+  status                 AllocationStatus @default(ACTIVE)
+  approvedById           String
+  approvedAt             DateTime         @default(now())
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  booking    Booking         @relation(fields: [bookingId], references: [id])
+  machinery  Machinery       @relation(fields: [machineryId], references: [id])
+  operator   OperatorProfile @relation(fields: [operatorId], references: [id])
+  approvedBy User            @relation("AllocationApprover", fields: [approvedById], references: [id])
+
+  @@index([machineryId, scheduledStart, scheduledEnd])
+  @@index([operatorId, scheduledStart, scheduledEnd])
+  @@index([status])
 }
 
 model OperatorProfile {
@@ -182,5 +217,6 @@ model OperatorProfile {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  allocations ScheduleAllocation[]
 }

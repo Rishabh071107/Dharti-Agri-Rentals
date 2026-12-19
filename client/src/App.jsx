@@ -11,6 +11,7 @@ import FieldsPage from './pages/fields/FieldsPage';
 import MachineryListPage from './pages/machinery/MachineryListPage';
 import MachineryDetailPage from './pages/machinery/MachineryDetailPage';
 import BookingsPage from './pages/bookings/BookingsPage';
+import SchedulingPage from './pages/scheduling/SchedulingPage';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { Card, Badge, Loader } from './components/ui';
 import { ROLES, getDashboardRouteForRole } from './config/navigation';
@@ -108,6 +109,14 @@ export default function App() {
             }
           />
           <Route
+            path="/owner/scheduling"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <SchedulingPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/owner/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
@@ -160,6 +169,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
                 <BookingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/scheduling"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <SchedulingPage />
               </ProtectedRoute>
             }
           />

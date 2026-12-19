@@ -13,6 +13,17 @@ export function isMachineryAllocatable(machinery) {
 
 export async function listCategories() {
   return prisma.machineryCategory.findMany({
+    include: {
+      machinery: {
+        select: {
+          id: true,
+          status: true,
+          hourlyRate: true,
+          acreageRate: true,
+          dailyRate: true,
+        },
+      },
+    },
     orderBy: { name: 'asc' },
   });
 }

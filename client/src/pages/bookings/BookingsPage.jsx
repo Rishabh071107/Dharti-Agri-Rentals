@@ -173,6 +173,20 @@ export default function BookingsPage({ openCreateByDefault = false }) {
   }, [isStaff]);
 
   useEffect(() => {
+    if (!createOpen) return;
+    if (categories.length === 0) {
+      getMachineryCategories()
+        .then((res) => setCategories(res.data?.categories || []))
+        .catch(() => {});
+    }
+    if (machineryList.length === 0) {
+      getMachineryList({ limit: 100 })
+        .then((res) => setMachineryList(res.data || []))
+        .catch(() => {});
+    }
+  }, [createOpen, categories.length, machineryList.length]);
+
+  useEffect(() => {
     if (!isStaff || !form.farmerId) return;
     getFields({ farmerId: form.farmerId, limit: 100, isActive: 'true' })
       .then((res) => setFields(res.data || []))
@@ -192,9 +206,12 @@ export default function BookingsPage({ openCreateByDefault = false }) {
   const billEstimate = useMemo(() => {
     if (!form.machineryCategoryId) return null;
 
-    const categoryMachines = machineryList.filter(
+    const selectedCategory = categories.find((c) => c.id === form.machineryCategoryId);
+    const fromList = machineryList.filter(
       (m) => m.categoryId === form.machineryCategoryId
     );
+    const categoryMachines =
+      fromList.length > 0 ? fromList : selectedCategory?.machinery || [];
     const activeMachines = categoryMachines.filter((m) => m.status !== 'INACTIVE');
     const pool = activeMachines.length > 0 ? activeMachines : categoryMachines;
 
@@ -310,6 +327,7 @@ export default function BookingsPage({ openCreateByDefault = false }) {
     form.areaUnit,
     form.preferredStartTime,
     form.preferredEndTime,
+    categories,
     machineryList,
   ]);
 

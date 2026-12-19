@@ -17,6 +17,8 @@ import MaintenanceDetailPage from './features/maintenance/pages/MaintenanceDetai
 import FuelPage from './features/fuel/pages/FuelPage';
 import PayrollPage from './features/payroll/pages/PayrollPage';
 import PayrollDetailPage from './features/payroll/pages/PayrollDetailPage';
+import SubsidiesPage from './features/subsidies/pages/SubsidiesPage';
+import SubsidyDetailPage from './features/subsidies/pages/SubsidyDetailPage';
 
 function RoleHomeRedirect() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -143,6 +145,22 @@ export default function App() {
             }
           />
           <Route
+            path="/owner/subsidies"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <SubsidiesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/subsidies/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <SubsidyDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/owner/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
@@ -219,6 +237,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
                 <PayrollDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/subsidies"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <SubsidiesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/subsidies/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <SubsidyDetailPage />
               </ProtectedRoute>
             }
           />

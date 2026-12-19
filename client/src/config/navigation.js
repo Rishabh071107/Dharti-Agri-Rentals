@@ -30,6 +30,7 @@ export const ROLE_NAV_ITEMS = Object.freeze({
     { group: 'FINANCE & FLEET', label: 'Maintenance', shortLabel: 'Maintenance', path: '/owner/maintenance' },
     { group: 'FINANCE & FLEET', label: 'Fuel', shortLabel: 'Fuel', path: '/owner/fuel' },
     { group: 'FINANCE & FLEET', label: 'Payroll', shortLabel: 'Payroll', path: '/owner/payroll' },
+    { group: 'FINANCE & FLEET', label: 'Subsidies', shortLabel: 'Subsidies', path: '/owner/subsidies' },
     { group: 'GOVERNANCE', label: 'Reports & Analytics', shortLabel: 'Reports', path: '/owner/reports' },
     { group: 'ADMINISTRATION', label: 'Settings', shortLabel: 'Settings', path: '/owner/settings' },
   ],
@@ -45,6 +46,7 @@ export const ROLE_NAV_ITEMS = Object.freeze({
     { group: 'FINANCE & FLEET', label: 'Maintenance', shortLabel: 'Maintenance', path: '/manager/maintenance' },
     { group: 'FINANCE & FLEET', label: 'Fuel', shortLabel: 'Fuel', path: '/manager/fuel' },
     { group: 'FINANCE & FLEET', label: 'Payroll', shortLabel: 'Payroll', path: '/manager/payroll' },
+    { group: 'FINANCE & FLEET', label: 'Subsidies', shortLabel: 'Subsidies', path: '/manager/subsidies' },
   ],
   [ROLES.OPERATOR]: [
     { group: 'OVERVIEW', label: 'My Assignments', shortLabel: 'Assignments', path: '/operator/dashboard' },

@@ -19,6 +19,8 @@ import PayrollPage from './features/payroll/pages/PayrollPage';
 import PayrollDetailPage from './features/payroll/pages/PayrollDetailPage';
 import SubsidiesPage from './features/subsidies/pages/SubsidiesPage';
 import SubsidyDetailPage from './features/subsidies/pages/SubsidyDetailPage';
+import OwnerDashboardPage from './features/analytics/pages/OwnerDashboardPage';
+import ManagerDashboardPage from './features/analytics/pages/ManagerDashboardPage';
 
 function RoleHomeRedirect() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -64,6 +66,22 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
+          <Route
+            path="/owner/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <OwnerDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/reports"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <OwnerDashboardPage />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/owner/finance"
             element={
@@ -165,6 +183,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
                 <RoleWorkspacePlaceholder title="Owner Workspace" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <ManagerDashboardPage />
               </ProtectedRoute>
             }
           />

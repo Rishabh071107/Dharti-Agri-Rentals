@@ -442,12 +442,7 @@ async function main() {
 
   console.log('Seeded 12 farmers, 14 fields, 4 operators, 10 machines, 12 bookings, 3 schedule allocations, and 2 jobs.');
 
-  const managerUser = await prisma.user.findUnique({
-    where: { email: 'manager@dhartiagri.local' },
-  });
-  const farmerUser = await prisma.user.findUnique({
-    where: { email: 'farmer@dhartiagri.local' },
-  });
+  const farmerUser = usersByEmail['farmer@dhartiagri.local'];
 
   if (managerUser && farmerUser) {
     const sampleInvoices = [

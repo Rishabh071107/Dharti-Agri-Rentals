@@ -23,6 +23,12 @@ export async function createNotification(
   const db = getClient(tx);
   if (!db.notification) return null;
 
+  const targetUser = await db.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+  if (!targetUser) return null;
+
   if (dedupeKey) {
     const existing = await db.notification.findFirst({
       where: { userId, dedupeKey },

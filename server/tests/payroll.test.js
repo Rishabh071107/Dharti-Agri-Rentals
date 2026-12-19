@@ -204,13 +204,34 @@ describe('Phase B5 — Operator Payroll Management', () => {
     assert.equal(Number(fetchedAfterWageChange.body.data.hourlyRateSnapshot), 250);
     assert.equal(Number(fetchedAfterWageChange.body.data.finalAmount), 2650);
 
-    // Approve and pay
-    const approveRes = await api(`/payroll/${payroll.id}/approve`, {
+    // MANAGER cannot approve, pay, or configure wages (OWNER only)
+    const mgrApprove = await api(`/payroll/${payroll.id}/approve`, {
       method: 'PATCH',
       token: tokens.MANAGER,
     });
+    assert.equal(mgrApprove.status, 403);
+
+    const mgrWage = await api(`/payroll/operators/${operators.ONE.id}/wage`, {
+      method: 'PATCH',
+      token: tokens.MANAGER,
+      body: { hourlyWage: 999 },
+    });
+    assert.equal(mgrWage.status, 403);
+
+    // OWNER approves and pays
+    const approveRes = await api(`/payroll/${payroll.id}/approve`, {
+      method: 'PATCH',
+      token: tokens.OWNER,
+    });
     assert.equal(approveRes.status, 200);
     assert.equal(approveRes.body.data.status, 'APPROVED');
+
+    const mgrPay = await api(`/payroll/${payroll.id}/pay`, {
+      method: 'PATCH',
+      token: tokens.MANAGER,
+      body: { paymentReference: 'UNAUTHORIZED' },
+    });
+    assert.equal(mgrPay.status, 403);
 
     const payRes = await api(`/payroll/${payroll.id}/pay`, {
       method: 'PATCH',

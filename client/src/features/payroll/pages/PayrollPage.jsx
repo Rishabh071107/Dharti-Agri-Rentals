@@ -34,6 +34,7 @@ export default function PayrollPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const canManage = user?.role === 'OWNER' || user?.role === 'MANAGER';
+  const isOwner = user?.role === 'OWNER';
   const basePath = getPayrollBasePath(user?.role);
 
   const [activeTab, setActiveTab] = useState('records');
@@ -177,11 +178,14 @@ export default function PayrollPage() {
     {
       key: 'actions',
       header: 'Actions',
-      render: (row) => (
-        <Button variant="secondary" size="sm" onClick={() => setEditingOperator(row)}>
-          <Settings size={14} /> Configure Wage
-        </Button>
-      ),
+      render: (row) =>
+        isOwner ? (
+          <Button variant="secondary" size="sm" onClick={() => setEditingOperator(row)}>
+            <Settings size={14} /> Configure Wage
+          </Button>
+        ) : (
+          <span className="text-xs text-muted">Owner only</span>
+        ),
     },
   ];
 

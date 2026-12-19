@@ -94,6 +94,9 @@ describe('Phase B6 — Subsidy Management', () => {
   });
 
   it('creates subsidy application with distinct applied, pending, and received amounts', async () => {
+    const beforeSum = await api('/subsidies/summary', { token: tokens.OWNER });
+    const receivedBefore = Number(beforeSum.body.data.totalReceived);
+
     const res = await api('/subsidies', {
       method: 'POST',
       token: tokens.OWNER,
@@ -119,7 +122,7 @@ describe('Phase B6 — Subsidy Management', () => {
     const sumRes = await api('/subsidies/summary', { token: tokens.OWNER });
     assert.equal(sumRes.status, 200);
     assert.ok(Number(sumRes.body.data.totalPending) >= 400000);
-    assert.equal(Number(sumRes.body.data.totalReceived), 0);
+    assert.equal(Number(sumRes.body.data.totalReceived), receivedBefore);
   });
 
   it('validates status transitions and keeps approved vs received amounts separate', async () => {
@@ -144,6 +147,14 @@ describe('Phase B6 — Subsidy Management', () => {
       body: { status: 'RECEIVED', receivedAmount: 250000 },
     });
     assert.equal(invalidJump.status, 409);
+
+    // MANAGER cannot approve, reject, or mark received (OWNER only)
+    const mgrApprove = await api(`/subsidies/${id}/status`, {
+      method: 'PATCH',
+      token: tokens.MANAGER,
+      body: { status: 'APPROVED', approvedAmount: 250000 },
+    });
+    assert.equal(mgrApprove.status, 403);
 
     // SUBMITTED -> APPROVED with distinct approvedAmount (250,000 < 300,000 applied)
     const approveRes = await api(`/subsidies/${id}/status`, {

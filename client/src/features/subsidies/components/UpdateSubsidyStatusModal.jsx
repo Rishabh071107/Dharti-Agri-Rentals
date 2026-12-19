@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Button, FormField, Input, Modal, Select, Textarea } from '../../../components/ui';
+import { useAuth } from '../../../context/AuthContext';
 import { updateSubsidyStatus } from '../subsidyApi';
 import { ALLOWED_NEXT_STATUSES } from '../subsidyUtils';
 
 export default function UpdateSubsidyStatusModal({ application, onClose, onUpdated }) {
-  const options = application ? ALLOWED_NEXT_STATUSES[application.status] || [] : [];
+  const { user } = useAuth();
+  const isOwner = user?.role === 'OWNER';
+  const rawOptions = application ? ALLOWED_NEXT_STATUSES[application.status] || [] : [];
+  const options = isOwner
+    ? rawOptions
+    : rawOptions.filter((opt) => !['APPROVED', 'REJECTED', 'RECEIVED'].includes(opt.value));
   const [status, setStatus] = useState('');
   const [approvedAmount, setApprovedAmount] = useState('');
   const [receivedAmount, setReceivedAmount] = useState('');

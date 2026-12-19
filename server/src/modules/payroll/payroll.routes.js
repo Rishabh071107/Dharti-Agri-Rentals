@@ -31,7 +31,7 @@ router.get(
 
 router.patch(
   '/operators/:operatorId/wage',
-  authorize(ROLES.OWNER, ROLES.MANAGER),
+  authorize(ROLES.OWNER),
   validate({ params: operatorIdParamSchema, body: updateOperatorWageSchema }),
   payrollController.updateOperatorWage
 );
@@ -59,14 +59,14 @@ router.get(
 
 router.patch(
   '/:id/approve',
-  authorize(ROLES.OWNER, ROLES.MANAGER),
+  authorize(ROLES.OWNER),
   validate({ params: payrollIdParamSchema }),
   payrollController.approvePayroll
 );
 
 router.patch(
   '/:id/pay',
-  authorize(ROLES.OWNER, ROLES.MANAGER),
+  authorize(ROLES.OWNER),
   validate({ params: payrollIdParamSchema, body: payPayrollSchema }),
   payrollController.payPayroll
 );

@@ -12,7 +12,7 @@ export default function PayrollDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const canManage = user?.role === 'OWNER' || user?.role === 'MANAGER';
+  const isOwner = user?.role === 'OWNER';
   const basePath = getPayrollBasePath(user?.role);
 
   const [record, setRecord] = useState(null);
@@ -86,8 +86,8 @@ export default function PayrollDetailPage() {
     variant: 'neutral',
   };
 
-  const canApprove = canManage && ['DRAFT', 'CALCULATED'].includes(record.status);
-  const canPay = canManage && record.status === 'APPROVED';
+  const canApprove = isOwner && ['DRAFT', 'CALCULATED'].includes(record.status);
+  const canPay = isOwner && record.status === 'APPROVED';
 
   return (
     <DashboardLayout

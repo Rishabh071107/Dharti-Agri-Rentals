@@ -308,6 +308,13 @@ export async function updateSubsidyStatus({ id, payload, user, ipAddress }) {
     }
 
     const nextStatus = payload.status;
+    if (user.role !== 'OWNER' && ['APPROVED', 'REJECTED', 'RECEIVED'].includes(nextStatus)) {
+      throw new AppError(
+        'Only OWNER can approve, reject, or mark a subsidy application as received',
+        403
+      );
+    }
+
     if (nextStatus !== existing.status) {
       const allowed = ALLOWED_TRANSITIONS[existing.status] || [];
       if (!allowed.includes(nextStatus)) {

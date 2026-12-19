@@ -141,7 +141,11 @@ export default function SubsidyDetailPage() {
     label: application.status,
     variant: 'neutral',
   };
-  const nextStatuses = ALLOWED_NEXT_STATUSES[application.status] || [];
+  const rawNextStatuses = ALLOWED_NEXT_STATUSES[application.status] || [];
+  const nextStatuses =
+    user?.role === 'OWNER'
+      ? rawNextStatuses
+      : rawNextStatuses.filter((opt) => !['APPROVED', 'REJECTED', 'RECEIVED'].includes(opt.value));
   const docs = Array.isArray(application.documents) ? application.documents : [];
 
   return (

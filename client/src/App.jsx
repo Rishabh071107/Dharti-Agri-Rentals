@@ -14,6 +14,7 @@ import PaymentsPage from './features/payments/pages/PaymentsPage';
 import PaymentDetailPage from './features/payments/pages/PaymentDetailPage';
 import MaintenancePage from './features/maintenance/pages/MaintenancePage';
 import MaintenanceDetailPage from './features/maintenance/pages/MaintenanceDetailPage';
+import FuelPage from './features/fuel/pages/FuelPage';
 
 function RoleHomeRedirect() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -116,6 +117,14 @@ export default function App() {
             }
           />
           <Route
+            path="/owner/fuel"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <FuelPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/owner/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
@@ -172,10 +181,26 @@ export default function App() {
             }
           />
           <Route
+            path="/manager/fuel"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <FuelPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/manager/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
                 <RoleWorkspacePlaceholder title="Manager Workspace" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operator/fuel"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
+                <FuelPage />
               </ProtectedRoute>
             }
           />

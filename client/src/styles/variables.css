@@ -1,0 +1,63 @@
+:root {
+  /* Brand Palette */
+  --color-primary: #714B67;
+  --color-primary-hover: #5F3D56;
+  --color-primary-light: #F3E9F1;
+
+  /* Surfaces & Backgrounds */
+  --color-background: #F8F9FA;
+  --color-surface: #FFFFFF;
+  --color-muted-bg: #F1F3F5;
+  --color-sidebar: #1E293B;
+  --color-sidebar-hover: #334155;
+
+  /* Text */
+  --color-text-primary: #1F2937;
+  --color-text-secondary: #64748B;
+  --color-text-inverse: #FFFFFF;
+
+  /* Semantic Statuses */
+  --color-success: #16A34A;
+  --color-success-bg: #DCFCE7;
+  --color-warning: #D97706;
+  --color-warning-bg: #FEF3C7;
+  --color-danger: #DC2626;
+  --color-danger-bg: #FEE2E2;
+  --color-info: #2563EB;
+  --color-info-bg: #DBEAFE;
+
+  /* Borders */
+  --color-border: #E5E7EB;
+  --color-border-strong: #CBD5E1;
+
+  /* Typography */
+  --font-heading: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-nav: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-metric: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+
+  /* Spacing Scale (4px base) */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 48px;
+  --space-4xl: 64px;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 12px 24px rgba(15, 23, 42, 0.12);
+
+  /* Layout Proportions */
+  --sidebar-width: 256px;
+  --topbar-height: 64px;
+}

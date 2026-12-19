@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Tractor, CalendarCheck, BarChart3 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getDashboardRouteForRole } from '../../config/navigation';
+import { Button, Input } from '../../components/ui';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -35,25 +37,58 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <div className="auth-header">
-          <span className="auth-brand">Dharti Agri Rentals</span>
-          <h1>Create Farmer Account</h1>
-          <p>Register to request agricultural equipment and track bookings.</p>
+    <div className="auth-split">
+      <section className="auth-split__brand">
+        <div className="auth-split__logo">
+          <Tractor size={26} />
+          <span>Dharti Agri Rentals</span>
         </div>
 
-        {error && (
-          <div className="auth-error" role="alert">
-            {error}
-          </div>
-        )}
+        <div className="auth-split__hero">
+          <h2>Powering smarter agricultural operations.</h2>
+          <p>
+            Create your farmer account to register fields, request agricultural machinery and
+            track job completion and invoices.
+          </p>
+          <ul className="auth-split__features">
+            <li>
+              <Tractor size={18} />
+              <span>Machinery &amp; Fleet Management</span>
+            </li>
+            <li>
+              <CalendarCheck size={18} />
+              <span>Intelligent Booking &amp; Scheduling</span>
+            </li>
+            <li>
+              <BarChart3 size={18} />
+              <span>Field Operations &amp; Business Insights</span>
+            </li>
+          </ul>
+        </div>
 
-        <form onSubmit={handleSubmit} className="auth-form">
-          <div className="form-group">
-            <label htmlFor="name">Full Name</label>
-            <input
+        <div className="auth-split__footer">
+          Smart Agricultural Equipment Rental Management
+        </div>
+      </section>
+
+      <section className="auth-split__panel">
+        <div className="auth-form-box">
+          <div className="auth-form-box__mobile-brand">Dharti Agri Rentals</div>
+          <h1>Create Farmer Account</h1>
+          <p className="auth-form-box__subtitle text-sm">
+            Register to request agricultural equipment and track bookings.
+          </p>
+
+          {error && (
+            <div className="auth-alert-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-lg">
+            <Input
               id="name"
+              label="Full Name"
               type="text"
               required
               minLength={2}
@@ -61,12 +96,10 @@ export default function RegisterPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
-          </div>
 
-          <div className="form-group">
-            <label htmlFor="reg-email">Email</label>
-            <input
+            <Input
               id="reg-email"
+              label="Email"
               type="email"
               required
               autoComplete="email"
@@ -74,23 +107,19 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-          </div>
 
-          <div className="form-group">
-            <label htmlFor="phone">Phone (optional)</label>
-            <input
+            <Input
               id="phone"
+              label="Phone (optional)"
               type="tel"
               placeholder="+91 9876543210"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
             />
-          </div>
 
-          <div className="form-group">
-            <label htmlFor="reg-password">Password</label>
-            <input
+            <Input
               id="reg-password"
+              label="Password"
               type="password"
               required
               minLength={8}
@@ -99,17 +128,17 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-          </div>
 
-          <button type="submit" className="btn-primary" disabled={submitting}>
-            {submitting ? 'Creating account...' : 'Create Account'}
-          </button>
-        </form>
+            <Button type="submit" size="lg" loading={submitting} className="w-full">
+              {submitting ? 'Creating account...' : 'Create Account'}
+            </Button>
+          </form>
 
-        <p className="auth-footer-link">
-          Already have an account? <Link to="/login">Sign in</Link>
-        </p>
-      </div>
+          <p className="text-sm text-muted" style={{ marginTop: '20px', textAlign: 'center' }}>
+            Already have an account? <Link to="/login">Sign in</Link>
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

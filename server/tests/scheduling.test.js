@@ -246,6 +246,95 @@ describe('Phase A5 — Intelligent Scheduling & Allocation', () => {
     );
   });
 
+  it('validates shift boundary regression cases and timezone consistency', async () => {
+    // 21-12-2026 in IST (+05:30 -> tzOffsetMinutes = -330)
+    const istOffset = -330;
+    const mkIstUtc = (day, hh, mm) =>
+      new Date(Date.UTC(2026, 11, day, hh, mm, 0, 0) + istOffset * 60 * 1000);
+
+    // 15:05 - 16:28 -> Valid
+    assert.equal(
+      isWithinOperatorShift(mkIstUtc(21, 15, 5), mkIstUtc(21, 16, 28), {
+        tzOffsetMinutes: istOffset,
+      }),
+      true
+    );
+    // 06:00 - 08:00 -> Valid (exact start boundary)
+    assert.equal(
+      isWithinOperatorShift(mkIstUtc(21, 6, 0), mkIstUtc(21, 8, 0), {
+        tzOffsetMinutes: istOffset,
+      }),
+      true
+    );
+    // 18:00 - 20:00 -> Valid (exact end boundary)
+    assert.equal(
+      isWithinOperatorShift(mkIstUtc(21, 18, 0), mkIstUtc(21, 20, 0), {
+        tzOffsetMinutes: istOffset,
+      }),
+      true
+    );
+    // 05:30 - 07:00 -> Outside shift
+    assert.equal(
+      isWithinOperatorShift(mkIstUtc(21, 5, 30), mkIstUtc(21, 7, 0), {
+        tzOffsetMinutes: istOffset,
+      }),
+      false
+    );
+    // 19:00 - 20:30 -> Outside shift
+    assert.equal(
+      isWithinOperatorShift(mkIstUtc(21, 19, 0), mkIstUtc(21, 20, 30), {
+        tzOffsetMinutes: istOffset,
+      }),
+      false
+    );
+    // Crossing midnight -> Outside shift
+    assert.equal(
+      isWithinOperatorShift(mkIstUtc(21, 19, 0), mkIstUtc(22, 1, 0), {
+        tzOffsetMinutes: istOffset,
+      }),
+      false
+    );
+    // Operator-specific shift config (07:00 - 19:00)
+    assert.equal(
+      isWithinOperatorShift(mkIstUtc(21, 6, 30), mkIstUtc(21, 8, 0), {
+        shiftStartHour: 7,
+        shiftEndHour: 19,
+        tzOffsetMinutes: istOffset,
+      }),
+      false
+    );
+
+    // End-to-end API check for 21-12-2026 15:05 - 16:28 IST
+    const recOk = await api(
+      `/scheduling/recommendations?bookingId=${approvedBooking1Id}&scheduledStart=${encodeURIComponent(
+        mkIstUtc(21, 15, 5).toISOString()
+      )}&scheduledEnd=${encodeURIComponent(
+        mkIstUtc(21, 16, 28).toISOString()
+      )}&tzOffsetMinutes=${istOffset}`,
+      { token: managerToken }
+    );
+    assert.equal(recOk.status, 200);
+    assert.equal(
+      recOk.body.data.conflictWarnings.some((w) => w.includes('outside standard operator shift')),
+      false
+    );
+
+    // End-to-end API check for 19:00 - 20:30 IST -> triggers outside-shift warning
+    const recOut = await api(
+      `/scheduling/recommendations?bookingId=${approvedBooking1Id}&scheduledStart=${encodeURIComponent(
+        mkIstUtc(21, 19, 0).toISOString()
+      )}&scheduledEnd=${encodeURIComponent(
+        mkIstUtc(21, 20, 30).toISOString()
+      )}&tzOffsetMinutes=${istOffset}`,
+      { token: managerToken }
+    );
+    assert.equal(recOut.status, 200);
+    assert.equal(
+      recOut.body.data.conflictWarnings.some((w) => w.includes('outside standard operator shift')),
+      true
+    );
+  });
+
   it('generates recommendations without auto-allocating and excludes maintenance machinery', async () => {
     const pendingRec = await api(`/scheduling/recommendations?bookingId=${pendingBookingId}`, {
       token: managerToken,

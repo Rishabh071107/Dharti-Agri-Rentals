@@ -73,6 +73,7 @@ export default function SchedulingPage() {
       const params = {
         bookingId: booking.id,
         bufferMinutes: Number(customBuffer || 30),
+        tzOffsetMinutes: new Date().getTimezoneOffset(),
       };
       if (customStart && customEnd) {
         params.scheduledStart = new Date(customStart).toISOString();
@@ -119,6 +120,7 @@ export default function SchedulingPage() {
         scheduledEnd: new Date(scheduledEnd).toISOString(),
         bufferMinutes: Number(bufferMinutes || 30),
         estimatedTravelMinutes: Number(estimatedTravelMinutes || 0),
+        tzOffsetMinutes: new Date().getTimezoneOffset(),
         notes: notes.trim() || null,
       });
       setSelectedBooking(null);
@@ -324,7 +326,13 @@ export default function SchedulingPage() {
                 type="datetime-local"
                 required
                 value={scheduledStart}
-                onChange={(e) => setScheduledStart(e.target.value)}
+                onChange={(e) => {
+                  const nextStart = e.target.value;
+                  setScheduledStart(nextStart);
+                  if (nextStart && scheduledEnd) {
+                    fetchRecommendations(selectedBooking, nextStart, scheduledEnd, bufferMinutes);
+                  }
+                }}
               />
             </div>
             <div className="w-full">
@@ -334,7 +342,13 @@ export default function SchedulingPage() {
                 type="datetime-local"
                 required
                 value={scheduledEnd}
-                onChange={(e) => setScheduledEnd(e.target.value)}
+                onChange={(e) => {
+                  const nextEnd = e.target.value;
+                  setScheduledEnd(nextEnd);
+                  if (scheduledStart && nextEnd) {
+                    fetchRecommendations(selectedBooking, scheduledStart, nextEnd, bufferMinutes);
+                  }
+                }}
               />
             </div>
           </div>

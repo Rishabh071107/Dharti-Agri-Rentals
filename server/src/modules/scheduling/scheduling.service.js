@@ -20,20 +20,51 @@ export function withBuffer(start, end, bufferMinutes = 30) {
   };
 }
 
+export function buildShiftBounds(
+  referenceDate,
+  {
+    shiftStartHour = DEFAULT_SHIFT_START_HOUR,
+    shiftStartMinute = 0,
+    shiftEndHour = DEFAULT_SHIFT_END_HOUR,
+    shiftEndMinute = 0,
+    tzOffsetMinutes = referenceDate.getTimezoneOffset(),
+  } = {}
+) {
+  const wallDate = new Date(referenceDate.getTime() - tzOffsetMinutes * 60 * 1000);
+  const year = wallDate.getUTCFullYear();
+  const month = wallDate.getUTCMonth();
+  const day = wallDate.getUTCDate();
+
+  const shiftStart = new Date(
+    Date.UTC(year, month, day, shiftStartHour, shiftStartMinute, 0, 0) +
+      tzOffsetMinutes * 60 * 1000
+  );
+  const shiftEnd = new Date(
+    Date.UTC(year, month, day, shiftEndHour, shiftEndMinute, 0, 0) +
+      tzOffsetMinutes * 60 * 1000
+  );
+
+  return { shiftStart, shiftEnd };
+}
+
 export function isWithinOperatorShift(
   start,
   end,
-  shiftStartHour = DEFAULT_SHIFT_START_HOUR,
+  shiftStartHourOrOptions = DEFAULT_SHIFT_START_HOUR,
   shiftEndHour = DEFAULT_SHIFT_END_HOUR
 ) {
-  const startHours = start.getHours() + start.getMinutes() / 60;
-  const endHours = end.getHours() + end.getMinutes() / 60;
-  const sameDay =
-    start.getFullYear() === end.getFullYear() &&
-    start.getMonth() === end.getMonth() &&
-    start.getDate() === end.getDate();
+  if (!(start instanceof Date) || !(end instanceof Date)) return false;
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return false;
+  if (end <= start) return false;
 
-  return sameDay && startHours >= shiftStartHour && endHours <= shiftEndHour;
+  const options =
+    typeof shiftStartHourOrOptions === 'object' && shiftStartHourOrOptions !== null
+      ? shiftStartHourOrOptions
+      : { shiftStartHour: shiftStartHourOrOptions, shiftEndHour };
+
+  const { shiftStart, shiftEnd } = buildShiftBounds(start, options);
+  const isOutsideShift = start < shiftStart || end > shiftEnd;
+  return !isOutsideShift;
 }
 
 const ALLOCATION_INCLUDE = {
@@ -164,9 +195,9 @@ export async function getRecommendations(query) {
   ]);
 
   const conflictWarnings = [];
-  if (!isWithinOperatorShift(start, end)) {
+  if (!isWithinOperatorShift(start, end, { tzOffsetMinutes: query.tzOffsetMinutes })) {
     conflictWarnings.push(
-      `Requested window is outside standard operator shift hours (${DEFAULT_SHIFT_START_HOUR}:00–${DEFAULT_SHIFT_END_HOUR}:00).`
+      `Requested window is outside standard operator shift hours (0${DEFAULT_SHIFT_START_HOUR}:00–${DEFAULT_SHIFT_END_HOUR}:00).`
     );
   }
 
@@ -200,9 +231,9 @@ export async function confirmAllocation(data, actor) {
   const start = new Date(data.scheduledStart);
   const end = new Date(data.scheduledEnd);
 
-  if (!isWithinOperatorShift(start, end)) {
+  if (!isWithinOperatorShift(start, end, { tzOffsetMinutes: data.tzOffsetMinutes })) {
     throw new AppError(
-      `Schedule must be within operator shift hours (${DEFAULT_SHIFT_START_HOUR}:00–${DEFAULT_SHIFT_END_HOUR}:00 on the same day)`,
+      `Schedule must be within operator shift hours (0${DEFAULT_SHIFT_START_HOUR}:00–${DEFAULT_SHIFT_END_HOUR}:00 on the same day)`,
       400
     );
   }

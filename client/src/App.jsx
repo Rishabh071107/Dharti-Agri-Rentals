@@ -8,6 +8,8 @@ import UnauthorizedPage from './pages/UnauthorizedPage';
 import FarmersListPage from './pages/farmers/FarmersListPage';
 import FarmerDetailPage from './pages/farmers/FarmerDetailPage';
 import FieldsPage from './pages/fields/FieldsPage';
+import MachineryListPage from './pages/machinery/MachineryListPage';
+import MachineryDetailPage from './pages/machinery/MachineryDetailPage';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { Card, Badge, Loader } from './components/ui';
 import { ROLES, getDashboardRouteForRole } from './config/navigation';
@@ -81,6 +83,22 @@ export default function App() {
             }
           />
           <Route
+            path="/owner/machinery"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <MachineryListPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/machinery/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <MachineryDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/owner/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
@@ -109,6 +127,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
                 <FieldsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/machinery"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <MachineryListPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/machinery/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <MachineryDetailPage />
               </ProtectedRoute>
             }
           />

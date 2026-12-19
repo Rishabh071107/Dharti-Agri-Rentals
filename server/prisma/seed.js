@@ -129,7 +129,74 @@ async function main() {
     }
   }
 
-  console.log('Seeded 5 development role accounts successfully.');
+  const categoryDefs = [
+    { name: 'Tractor', description: 'Heavy-duty agricultural tractors' },
+    { name: 'Rotavator', description: 'Rotary tillers for soil preparation' },
+    { name: 'Seed Drill', description: 'Precision seed sowing equipment' },
+    { name: 'Combine Harvester', description: 'Multi-crop harvesting machinery' },
+    { name: 'Straw Reaper', description: 'Post-harvest straw collection equipment' },
+    { name: 'Battery Sprayer', description: 'Crop spraying equipment' },
+    { name: 'Water Pump', description: 'Irrigation pumping units' },
+  ];
+
+  const categoryMap = {};
+  for (const cat of categoryDefs) {
+    const saved = await prisma.machineryCategory.upsert({
+      where: { name: cat.name },
+      update: { description: cat.description, isActive: true },
+      create: { name: cat.name, description: cat.description, isActive: true },
+    });
+    categoryMap[cat.name] = saved.id;
+  }
+
+  const sampleMachines = [
+    {
+      machineCode: 'MCH-TRC-001',
+      categoryId: categoryMap['Tractor'],
+      name: 'Mahindra Arjun Novo 605',
+      brand: 'Mahindra',
+      model: '605 DI-i',
+      registrationNumber: 'MP-09-AG-4101',
+      capacity: '57 HP',
+      hourlyRate: 750,
+      acreageRate: 1200,
+      dailyRate: 5500,
+      status: 'AVAILABLE',
+    },
+    {
+      machineCode: 'MCH-ROT-001',
+      categoryId: categoryMap['Rotavator'],
+      name: 'Shaktiman Regular 7ft Rotavator',
+      brand: 'Shaktiman',
+      model: 'SRT-7',
+      capacity: '7 Feet Width',
+      hourlyRate: 450,
+      acreageRate: 900,
+      status: 'AVAILABLE',
+    },
+    {
+      machineCode: 'MCH-HRV-001',
+      categoryId: categoryMap['Combine Harvester'],
+      name: 'Kartar 4000 Harvester',
+      brand: 'Kartar',
+      model: '4000 Deluxe',
+      registrationNumber: 'MP-09-AG-8802',
+      capacity: '14 Feet Cutter Bar',
+      hourlyRate: 2200,
+      acreageRate: 2800,
+      status: 'MAINTENANCE',
+    },
+  ];
+
+  for (const m of sampleMachines) {
+    await prisma.machinery.upsert({
+      where: { machineCode: m.machineCode },
+      update: {},
+      create: m,
+    });
+  }
+
+  console.log('Seeded 5 development role accounts, sample fields, categories, and machinery successfully.');
 }
 
 main()

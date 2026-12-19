@@ -4,6 +4,7 @@ import authRoutes from '../modules/auth/auth.routes.js';
 import rbacRoutes from './rbac.routes.js';
 import farmerRoutes from '../modules/farmers/farmer.routes.js';
 import fieldRoutes from '../modules/fields/field.routes.js';
+import machineryRoutes from '../modules/machinery/machinery.routes.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
 
 const router = Router();
@@ -32,5 +33,6 @@ router.use('/auth', authRoutes);
 router.use('/rbac', rbacRoutes);
 router.use('/farmers', farmerRoutes);
 router.use('/fields', fieldRoutes);
+router.use('/machinery', machineryRoutes);
 
 export default router;

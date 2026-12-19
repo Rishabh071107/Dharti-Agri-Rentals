@@ -26,6 +26,7 @@ export const ROLE_NAV_ITEMS = Object.freeze({
     { group: 'OPERATIONS', label: 'Farmers', shortLabel: 'Farmers', path: '/owner/farmers' },
     { group: 'OPERATIONS', label: 'Jobs', shortLabel: 'Jobs', path: '/owner/jobs' },
     { group: 'FINANCE & FLEET', label: 'Finance', shortLabel: 'Finance', path: '/owner/finance' },
+    { group: 'FINANCE & FLEET', label: 'Payments', shortLabel: 'Payments', path: '/owner/payments' },
     { group: 'FINANCE & FLEET', label: 'Maintenance', shortLabel: 'Maintenance', path: '/owner/maintenance' },
     { group: 'GOVERNANCE', label: 'Reports & Analytics', shortLabel: 'Reports', path: '/owner/reports' },
     { group: 'ADMINISTRATION', label: 'Settings', shortLabel: 'Settings', path: '/owner/settings' },
@@ -38,6 +39,7 @@ export const ROLE_NAV_ITEMS = Object.freeze({
     { group: 'OPERATIONS', label: 'Farmers', shortLabel: 'Farmers', path: '/manager/farmers' },
     { group: 'OPERATIONS', label: 'Job Management', shortLabel: 'Jobs', path: '/manager/jobs' },
     { group: 'FINANCE & FLEET', label: 'Invoices', shortLabel: 'Invoices', path: '/manager/invoices' },
+    { group: 'FINANCE & FLEET', label: 'Payments', shortLabel: 'Payments', path: '/manager/payments' },
     { group: 'FINANCE & FLEET', label: 'Maintenance', shortLabel: 'Maintenance', path: '/manager/maintenance' },
   ],
   [ROLES.OPERATOR]: [

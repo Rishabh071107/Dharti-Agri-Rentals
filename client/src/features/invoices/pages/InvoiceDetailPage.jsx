@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Ban, CheckCircle, Clock, Printer } from 'lucide-react';
+import { ArrowLeft, Ban, CheckCircle, Clock, CreditCard, Printer } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import { Badge, Button, Card, ConfirmDialog, Loader } from '../../../components/ui';
 import { useAuth } from '../../../context/AuthContext';
@@ -11,6 +11,9 @@ import {
   getInvoiceBasePath,
   INVOICE_STATUS_META,
 } from '../invoiceUtils';
+import { getPaymentsByInvoice } from '../../payments/paymentApi';
+import { getPaymentBasePath, PAYMENT_METHOD_LABELS } from '../../payments/paymentUtils';
+import RecordPaymentModal from '../../payments/components/RecordPaymentModal';
 
 export default function InvoiceDetailPage() {
   const { id } = useParams();
@@ -18,20 +21,27 @@ export default function InvoiceDetailPage() {
   const { user } = useAuth();
   const canManage = user?.role === 'OWNER' || user?.role === 'MANAGER';
   const basePath = getInvoiceBasePath(user?.role);
+  const paymentBasePath = getPaymentBasePath(user?.role);
 
   const [invoice, setInvoice] = useState(null);
+  const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
   const [updating, setUpdating] = useState(false);
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [confirmState, setConfirmState] = useState({ open: false, status: '', label: '' });
 
   const loadInvoice = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await getInvoiceById(id);
-      setInvoice(res.data);
+      const [invRes, payRes] = await Promise.all([
+        getInvoiceById(id),
+        getPaymentsByInvoice(id).catch(() => ({ data: { payments: [] } })),
+      ]);
+      setInvoice(invRes.data);
+      setPayments(payRes.data?.payments || []);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load invoice details');
     } finally {
@@ -86,6 +96,10 @@ export default function InvoiceDetailPage() {
   };
 
   const canIssue = canManage && invoice.status === 'DRAFT';
+  const canRecordPayment =
+    canManage &&
+    ['ISSUED', 'PARTIALLY_PAID', 'OVERDUE'].includes(invoice.status) &&
+    Number(invoice.balanceAmount) > 0;
   const canMarkOverdue = canManage && invoice.status === 'ISSUED';
   const canCancel =
     canManage &&
@@ -104,6 +118,11 @@ export default function InvoiceDetailPage() {
           <Button variant="outline" onClick={() => window.print()}>
             <Printer size={16} /> Print Invoice
           </Button>
+          {canRecordPayment && (
+            <Button onClick={() => setIsPaymentModalOpen(true)}>
+              <CreditCard size={16} /> Record Payment
+            </Button>
+          )}
           {canIssue && (
             <Button
               onClick={() =>
@@ -242,6 +261,62 @@ export default function InvoiceDetailPage() {
           </div>
         </div>
       </Card>
+
+      <Card
+        title={`Payment History (${payments.length})`}
+        className="no-print"
+        actions={
+          canRecordPayment ? (
+            <Button size="sm" onClick={() => setIsPaymentModalOpen(true)}>
+              <CreditCard size={14} /> Record Payment
+            </Button>
+          ) : null
+        }
+      >
+        {payments.length === 0 ? (
+          <p className="text-sm text-muted">No payments recorded against this invoice yet.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Receipt #</th>
+                  <th>Date</th>
+                  <th>Method</th>
+                  <th>Reference</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {payments.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <button
+                        type="button"
+                        className="link-button font-semibold"
+                        onClick={() => navigate(`${paymentBasePath}/${p.id}`)}
+                      >
+                        {p.paymentNumber}
+                      </button>
+                    </td>
+                    <td>{formatDate(p.paidAt)}</td>
+                    <td>{PAYMENT_METHOD_LABELS[p.paymentMethod] || p.paymentMethod}</td>
+                    <td>{p.paymentReference || '—'}</td>
+                    <td className="font-semibold">{formatCurrency(p.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <RecordPaymentModal
+        isOpen={isPaymentModalOpen}
+        initialInvoice={invoice}
+        onClose={() => setIsPaymentModalOpen(false)}
+        onRecorded={() => loadInvoice()}
+      />
 
       <ConfirmDialog
         isOpen={confirmState.open}

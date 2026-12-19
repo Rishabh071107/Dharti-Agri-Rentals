@@ -10,6 +10,8 @@ import { Card, Badge, Loader } from './components/ui';
 import { ROLES, getDashboardRouteForRole } from './config/navigation';
 import InvoicesPage from './features/invoices/pages/InvoicesPage';
 import InvoiceDetailPage from './features/invoices/pages/InvoiceDetailPage';
+import PaymentsPage from './features/payments/pages/PaymentsPage';
+import PaymentDetailPage from './features/payments/pages/PaymentDetailPage';
 
 function RoleHomeRedirect() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -80,6 +82,22 @@ export default function App() {
             }
           />
           <Route
+            path="/owner/payments"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <PaymentsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/payments/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <PaymentDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/owner/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
@@ -100,6 +118,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
                 <InvoiceDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/payments"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <PaymentsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/payments/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <PaymentDetailPage />
               </ProtectedRoute>
             }
           />
@@ -132,6 +166,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
                 <InvoiceDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/payments"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <PaymentsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/payments/:id"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <PaymentDetailPage />
               </ProtectedRoute>
             }
           />

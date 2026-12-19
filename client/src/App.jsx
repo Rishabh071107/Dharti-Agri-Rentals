@@ -15,6 +15,7 @@ import SchedulingPage from './pages/scheduling/SchedulingPage';
 import JobsPage from './pages/jobs/JobsPage';
 import OperatorDashboardPage from './pages/operator/OperatorDashboardPage';
 import OperationalDashboardPage from './pages/dashboard/OperationalDashboardPage';
+import NotificationPage from './pages/notifications/NotificationPage';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { Card, Badge, Loader } from './components/ui';
 import { ROLES, getDashboardRouteForRole } from './config/navigation';
@@ -601,6 +602,15 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.MECHANIC]}>
                 <RoleWorkspacePlaceholder title="Mechanic Workspace" />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedRoute allowedRoles={Object.values(ROLES)}>
+                <NotificationPage />
               </ProtectedRoute>
             }
           />

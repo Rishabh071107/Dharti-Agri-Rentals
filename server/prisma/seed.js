@@ -370,7 +370,77 @@ async function main() {
     });
   }
 
-  console.log('Seeded 12 farmers, 14 fields, 4 operators, 10 machines, 12 bookings, and 3 schedule allocations.');
+  const jobSpecs = [
+    {
+      jobNumber: 'JOB-SEED-001',
+      bookingNum: 'BKG-SEED-003',
+      machineCode: 'MCH-SDR-001',
+      opCode: 'OP-001',
+      date: d2,
+      startHour: 9,
+      endHour: 12,
+      area: 5.0,
+      unit: 'BIGHA',
+      status: 'ASSIGNED',
+      managerNotes: 'Verify seed drill calibration before starting.',
+    },
+    {
+      jobNumber: 'JOB-SEED-002',
+      bookingNum: 'BKG-SEED-008',
+      machineCode: 'MCH-HRV-002',
+      opCode: 'OP-002',
+      date: d3,
+      startHour: 8,
+      endHour: 12,
+      area: 4.0,
+      unit: 'BIGHA',
+      status: 'ASSIGNED',
+      managerNotes: 'Harvest wheat plot before afternoon.',
+    },
+  ];
+
+  for (const jSpec of jobSpecs) {
+    const bkg = bookingsByNum[jSpec.bookingNum];
+    if (!bkg) continue;
+    const start = new Date(
+      jSpec.date.getFullYear(),
+      jSpec.date.getMonth(),
+      jSpec.date.getDate(),
+      jSpec.startHour,
+      0,
+      0,
+      0
+    );
+    const end = new Date(
+      jSpec.date.getFullYear(),
+      jSpec.date.getMonth(),
+      jSpec.date.getDate(),
+      jSpec.endHour,
+      0,
+      0,
+      0
+    );
+    await prisma.job.upsert({
+      where: { bookingId: bkg.id },
+      update: {},
+      create: {
+        jobNumber: jSpec.jobNumber,
+        bookingId: bkg.id,
+        farmerId: bkg.farmerId,
+        fieldId: bkg.fieldId,
+        machineryId: machinesByCode[jSpec.machineCode].id,
+        operatorId: operatorsByCode[jSpec.opCode].id,
+        scheduledStart: start,
+        scheduledEnd: end,
+        requestedArea: jSpec.area,
+        areaUnit: jSpec.unit,
+        status: jSpec.status,
+        managerNotes: jSpec.managerNotes,
+      },
+    });
+  }
+
+  console.log('Seeded 12 farmers, 14 fields, 4 operators, 10 machines, 12 bookings, 3 schedule allocations, and 2 jobs.');
 }
 
 main()

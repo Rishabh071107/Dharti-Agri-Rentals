@@ -198,10 +198,32 @@ export default function BookingsPage({ openCreateByDefault = false }) {
     setForm((prev) => ({
       ...prev,
       fieldId,
+      requestedArea: selected?.area != null ? String(selected.area) : prev.requestedArea,
       locationDescription: selected?.locationDescription || prev.locationDescription,
       areaUnit: selected?.areaUnit || prev.areaUnit,
     }));
   }
+
+  const selectedField = useMemo(
+    () => fields.find((f) => f.id === form.fieldId) || null,
+    [fields, form.fieldId]
+  );
+
+  const maxAllowedArea = useMemo(() => {
+    if (!selectedField || selectedField.area == null) return undefined;
+    const regArea = Number(selectedField.area);
+    if (!Number.isFinite(regArea) || regArea <= 0) return undefined;
+    if (form.areaUnit === selectedField.areaUnit) return regArea;
+    const fromFactor = STANDARD_ACRE_FACTORS[selectedField.areaUnit];
+    const toFactor = STANDARD_ACRE_FACTORS[form.areaUnit];
+    if (!fromFactor || !toFactor) return undefined;
+    return Number(((regArea * fromFactor) / toFactor).toFixed(2));
+  }, [selectedField, form.areaUnit]);
+
+  const areaExceedsMax =
+    maxAllowedArea !== undefined &&
+    form.requestedArea !== '' &&
+    Number(form.requestedArea) > maxAllowedArea;
 
   const billEstimate = useMemo(() => {
     if (!form.machineryCategoryId) return null;
@@ -334,6 +356,12 @@ export default function BookingsPage({ openCreateByDefault = false }) {
   async function handleCreateSubmit(e) {
     e.preventDefault();
     setFormError('');
+    if (areaExceedsMax) {
+      setFormError(
+        `Requested area cannot exceed ${maxAllowedArea} ${form.areaUnit} (registered area of ${selectedField.fieldName}: ${selectedField.area} ${selectedField.areaUnit}).`
+      );
+      return;
+    }
     setSubmitting(true);
     try {
       const startIso =
@@ -631,8 +659,15 @@ export default function BookingsPage({ openCreateByDefault = false }) {
                 type="number"
                 step="0.01"
                 min="0.01"
+                max={maxAllowedArea}
                 required
                 value={form.requestedArea}
+                error={areaExceedsMax ? `Max allowed: ${maxAllowedArea} ${form.areaUnit}` : undefined}
+                hint={
+                  selectedField && maxAllowedArea !== undefined
+                    ? `Max ${maxAllowedArea} ${form.areaUnit} (registered field area)`
+                    : undefined
+                }
                 onChange={(e) => setForm((p) => ({ ...p, requestedArea: e.target.value }))}
               />
             </div>

@@ -26,6 +26,9 @@ import {
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import { Badge, Button, Card, EmptyState, Input, Loader, Select, Table } from '../../../components/ui';
 import { formatCurrency, formatDate, INVOICE_STATUS_META } from '../../invoices/invoiceUtils';
+import { getMachineryList } from '../../../services/machineryService';
+import { getAvailableOperators } from '../../../services/schedulingService';
+import { getFarmers } from '../../../services/farmerService';
 import { getOwnerDashboard } from '../analyticsApi';
 
 const PRESET_OPTIONS = [
@@ -45,6 +48,9 @@ export default function OwnerDashboardPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [machineryOptions, setMachineryOptions] = useState([]);
+  const [operatorOptions, setOperatorOptions] = useState([]);
+  const [villageOptions, setVillageOptions] = useState([]);
 
   const [filters, setFilters] = useState({
     preset: 'ALL_TIME',
@@ -56,21 +62,52 @@ export default function OwnerDashboardPage() {
     jobStatus: '',
   });
 
-  const loadAnalytics = useCallback(async () => {
+  useEffect(() => {
+    Promise.all([
+      getMachineryList({ limit: 100 }),
+      getAvailableOperators(),
+      getFarmers({ limit: 100 }),
+    ])
+      .then(([machRes, opRes, farmerRes]) => {
+        setMachineryOptions(machRes.data || []);
+        setOperatorOptions(opRes.data?.operators || []);
+        const villages = Array.from(
+          new Set(
+            (farmerRes.data || [])
+              .map((f) => f.village?.trim())
+              .filter(Boolean)
+          )
+        ).sort((a, b) => a.localeCompare(b));
+        setVillageOptions(villages);
+      })
+      .catch(() => {});
+  }, []);
+
+  const loadAnalytics = useCallback(async (signal) => {
     setLoading(true);
     setError('');
     try {
       const res = await getOwnerDashboard(filters);
-      setData(res.data);
+      if (!signal?.cancelled) {
+        setData(res.data);
+      }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load business analytics');
+      if (!signal?.cancelled) {
+        setError(err.response?.data?.message || 'Failed to load business analytics');
+      }
     } finally {
-      setLoading(false);
+      if (!signal?.cancelled) {
+        setLoading(false);
+      }
     }
   }, [filters]);
 
   useEffect(() => {
-    loadAnalytics();
+    const signal = { cancelled: false };
+    loadAnalytics(signal);
+    return () => {
+      signal.cancelled = true;
+    };
   }, [loadAnalytics]);
 
   const kpis = data?.kpis;
@@ -146,20 +183,35 @@ export default function OwnerDashboardPage() {
               />
             </>
           )}
-          <Input
-            placeholder="Filter by village..."
+          <Select
             value={filters.village}
             onChange={(e) => setFilters((prev) => ({ ...prev, village: e.target.value }))}
+            options={[
+              { value: '', label: 'All Villages' },
+              ...villageOptions.map((v) => ({ value: v, label: v })),
+            ]}
           />
-          <Input
-            placeholder="Filter Machinery ID..."
+          <Select
             value={filters.machineryId}
             onChange={(e) => setFilters((prev) => ({ ...prev, machineryId: e.target.value }))}
+            options={[
+              { value: '', label: 'All Machinery' },
+              ...machineryOptions.map((m) => ({
+                value: m.id,
+                label: `${m.name} (${m.machineCode})`,
+              })),
+            ]}
           />
-          <Input
-            placeholder="Filter Operator ID..."
+          <Select
             value={filters.operatorId}
             onChange={(e) => setFilters((prev) => ({ ...prev, operatorId: e.target.value }))}
+            options={[
+              { value: '', label: 'All Operators' },
+              ...operatorOptions.map((op) => ({
+                value: op.id,
+                label: `${op.user?.name || 'Operator'} (${op.operatorCode})`,
+              })),
+            ]}
           />
           <Select
             value={filters.jobStatus}
@@ -167,10 +219,12 @@ export default function OwnerDashboardPage() {
             options={[
               { value: '', label: 'All Job Statuses' },
               { value: 'ASSIGNED', label: 'Assigned' },
+              { value: 'ACCEPTED', label: 'Accepted' },
               { value: 'IN_PROGRESS', label: 'In Progress' },
               { value: 'SUBMITTED', label: 'Submitted' },
               { value: 'VERIFIED', label: 'Verified' },
               { value: 'DISPUTED', label: 'Disputed' },
+              { value: 'CANCELLED', label: 'Cancelled' },
             ]}
           />
           <Button

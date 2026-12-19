@@ -83,6 +83,9 @@ async function getOperationalDataSnapshot(query, range) {
       ...(query.machineryId ? { machineryId: query.machineryId } : {}),
       ...(query.operatorId ? { operatorId: query.operatorId } : {}),
       ...(query.jobStatus ? { status: query.jobStatus } : {}),
+      ...(query.village
+        ? { farmer: { village: { contains: query.village, mode: 'insensitive' } } }
+        : {}),
     };
     const jobs = await prisma.job.findMany({
       where: jobWhere,
@@ -100,8 +103,14 @@ async function getOperationalDataSnapshot(query, range) {
   let totalBookings = 0;
   let bookingTrends = [];
   if (hasBookings) {
+    const bookingWhere = {
+      ...buildDateFilter('createdAt', range),
+      ...(query.village
+        ? { farmer: { village: { contains: query.village, mode: 'insensitive' } } }
+        : {}),
+    };
     const bookings = await prisma.booking.findMany({
-      where: buildDateFilter('createdAt', range),
+      where: bookingWhere,
       select: { status: true, createdAt: true },
     });
     totalBookings = bookings.length;

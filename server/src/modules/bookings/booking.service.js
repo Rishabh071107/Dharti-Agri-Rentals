@@ -3,6 +3,7 @@ import prisma from '../../config/prisma.js';
 import AppError from '../../utils/AppError.js';
 import { SAFE_USER_SELECT } from '../../middleware/auth.middleware.js';
 import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
+import { convertToAcres } from '../../utils/areaUnits.js';
 
 const BOOKING_INCLUDE = {
   farmer: {
@@ -114,6 +115,26 @@ export async function createBooking(data, actor) {
     }
     if (field.farmerId !== targetFarmerId) {
       throw new AppError('Selected field does not belong to the specified farmer', 400);
+    }
+
+    const requestedAreaNum = Number(data.requestedArea);
+    const registeredAreaNum = Number(field.area);
+    if (data.areaUnit === field.areaUnit) {
+      if (requestedAreaNum > registeredAreaNum) {
+        throw new AppError(
+          `Requested area cannot exceed the selected field's registered area (${registeredAreaNum} ${field.areaUnit})`,
+          400
+        );
+      }
+    } else {
+      const requestedAcres = convertToAcres(requestedAreaNum, data.areaUnit);
+      const registeredAcres = convertToAcres(registeredAreaNum, field.areaUnit);
+      if (requestedAcres !== null && registeredAcres !== null && requestedAcres > registeredAcres + 0.0001) {
+        throw new AppError(
+          `Requested area cannot exceed the selected field's registered area (${registeredAreaNum} ${field.areaUnit})`,
+          400
+        );
+      }
     }
   }
 

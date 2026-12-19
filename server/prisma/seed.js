@@ -490,8 +490,79 @@ async function main() {
     }
   }
 
+  const ownerUser = await prisma.user.findUnique({
+    where: { email: 'owner@dhartiagri.local' },
+  });
+
+  if (ownerUser) {
+    const sampleSubsidies = [
+      {
+        applicationNumber: 'SUB-2026-9001',
+        externalReference: 'SMAM-TN-2026-4410',
+        machineryId: 'seed-mach-9001',
+        machineryNameSnapshot: 'John Deere 5050D Tractor',
+        schemeName: 'Sub-Mission on Agricultural Mechanization (SMAM)',
+        eligibleCost: '850000.00',
+        subsidyPercentage: '40.00',
+        appliedAmount: '340000.00',
+        approvedAmount: '320000.00',
+        receivedAmount: '320000.00',
+        applicationDate: new Date('2026-10-05T00:00:00.000Z'),
+        approvalDate: new Date('2026-11-01T00:00:00.000Z'),
+        receivedDate: new Date('2026-11-20T00:00:00.000Z'),
+        status: 'RECEIVED',
+        documents: [],
+        remarks: 'Sanctioned and credited to business bank account.',
+        createdById: ownerUser.id,
+      },
+      {
+        applicationNumber: 'SUB-2026-9002',
+        externalReference: 'CHC-AGRI-2026-8821',
+        machineryId: 'seed-mach-9003',
+        machineryNameSnapshot: 'Swaraj 744 FE Harvester',
+        schemeName: 'State Custom Hiring Center (CHC) Machinery Grant',
+        eligibleCost: '1200000.00',
+        subsidyPercentage: '40.00',
+        appliedAmount: '480000.00',
+        approvedAmount: '450000.00',
+        receivedAmount: '0.00',
+        applicationDate: new Date('2026-11-12T00:00:00.000Z'),
+        approvalDate: new Date('2026-12-10T00:00:00.000Z'),
+        status: 'APPROVED',
+        documents: [],
+        remarks: 'Approved by district agriculture office; awaiting disbursement.',
+        createdById: ownerUser.id,
+      },
+      {
+        applicationNumber: 'SUB-2026-9003',
+        externalReference: 'AGRI-MECH-2026-9104',
+        machineryId: 'seed-mach-9002',
+        machineryNameSnapshot: 'Mahindra 575 DI',
+        schemeName: 'District Farm Mechanization Support Scheme',
+        eligibleCost: '700000.00',
+        subsidyPercentage: '35.00',
+        appliedAmount: '245000.00',
+        approvedAmount: null,
+        receivedAmount: '0.00',
+        applicationDate: new Date('2026-12-08T00:00:00.000Z'),
+        status: 'UNDER_REVIEW',
+        documents: [],
+        remarks: 'Verification inspection pending.',
+        createdById: managerUser?.id || ownerUser.id,
+      },
+    ];
+
+    for (const sub of sampleSubsidies) {
+      await prisma.subsidyApplication.upsert({
+        where: { applicationNumber: sub.applicationNumber },
+        update: {},
+        create: sub,
+      });
+    }
+  }
+
   console.log(
-    'Seeded 5 development role accounts, 4 invoices, 3 payments, 4 maintenance, 3 fuel, and 2 payroll records successfully.'
+    'Seeded 5 development role accounts, 4 invoices, 3 payments, 4 maintenance, 3 fuel, 2 payroll, and 3 subsidy records successfully.'
   );
 }
 

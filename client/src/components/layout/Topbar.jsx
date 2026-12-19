@@ -4,12 +4,12 @@ import {
   Menu,
   PanelLeft,
   LayoutGrid,
-  Bell,
   ChevronDown,
   ChevronRight,
   LogOut,
   Globe,
 } from 'lucide-react';
+import NotificationBell from '../notifications/NotificationBell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { ROLE_NAV_ITEMS, getInitials } from '../../config/navigation';
@@ -128,9 +128,7 @@ export default function Topbar({ title = 'Dashboard', onMenuToggle, onCollapseTo
           </select>
         </div>
 
-        <button type="button" className="topbar__icon-btn" aria-label="Notifications" title="Notifications">
-          <Bell size={18} />
-        </button>
+        <NotificationBell />
 
         <div className="topbar__user-wrap" ref={userRef}>
           <button

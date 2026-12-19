@@ -1,7 +1,17 @@
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import prisma from '../../config/prisma.js';
 import AppError from '../../utils/AppError.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
+
+const SUBSIDY_UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'subsidies');
+const MIME_TO_EXT = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
 
 function roundCurrency(value) {
   return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
@@ -393,6 +403,23 @@ export async function updateSubsidyStatus({ id, payload, user, ipAddress }) {
 }
 
 export async function addSubsidyDocument({ id, payload, user, ipAddress }) {
+  const docId = randomUUID();
+  let storedFilename = null;
+  let referenceUrl = payload.referenceUrl || `/api/v1/subsidies/${id}/documents/${docId}`;
+
+  if (payload.contentBase64) {
+    const cleanBase64 = payload.contentBase64.replace(/^data:[^;]+;base64,/, '');
+    const buffer = Buffer.from(cleanBase64, 'base64');
+    if (buffer.length === 0 || buffer.length > 5 * 1024 * 1024) {
+      throw new AppError('Uploaded file must be between 1 byte and 5 MB', 400);
+    }
+    const ext = MIME_TO_EXT[payload.fileType] || 'bin';
+    storedFilename = `${docId}.${ext}`;
+    await fs.mkdir(SUBSIDY_UPLOAD_DIR, { recursive: true });
+    await fs.writeFile(path.join(SUBSIDY_UPLOAD_DIR, storedFilename), buffer);
+    referenceUrl = `/api/v1/subsidies/${id}/documents/${docId}`;
+  }
+
   return prisma.$transaction(async (tx) => {
     const existing = await tx.subsidyApplication.findUnique({ where: { id } });
     if (!existing) {
@@ -401,11 +428,12 @@ export async function addSubsidyDocument({ id, payload, user, ipAddress }) {
 
     const currentDocs = Array.isArray(existing.documents) ? existing.documents : [];
     const newDoc = {
-      id: randomUUID(),
+      id: docId,
       name: payload.name,
       fileType: payload.fileType,
       sizeBytes: payload.sizeBytes,
-      referenceUrl: payload.referenceUrl,
+      referenceUrl,
+      storedFilename,
       uploadedById: user.id,
       uploadedByName: user.name,
       uploadedAt: new Date().toISOString(),
@@ -431,6 +459,36 @@ export async function addSubsidyDocument({ id, payload, user, ipAddress }) {
 
     return enrichSubsidyRecord(updated);
   });
+}
+
+export async function getSubsidyDocumentFile({ id, docId }) {
+  const existing = await prisma.subsidyApplication.findUnique({
+    where: { id },
+    select: { id: true, documents: true },
+  });
+  if (!existing) {
+    throw new AppError('Subsidy application not found', 404);
+  }
+
+  const docs = Array.isArray(existing.documents) ? existing.documents : [];
+  const doc = docs.find((d) => d.id === docId);
+  if (!doc || !doc.storedFilename) {
+    throw new AppError('Uploaded document file not found', 404);
+  }
+
+  const safeName = path.basename(doc.storedFilename);
+  const filePath = path.join(SUBSIDY_UPLOAD_DIR, safeName);
+  try {
+    await fs.access(filePath);
+  } catch {
+    throw new AppError('Document file is missing from storage', 404);
+  }
+
+  return {
+    filePath,
+    fileName: doc.name,
+    fileType: doc.fileType,
+  };
 }
 
 export async function getSubsidySummary() {

@@ -22,6 +22,11 @@ export const subsidyIdParamSchema = z.object({
   id: z.string().uuid('Invalid subsidy application ID format'),
 });
 
+export const subsidyDocumentParamSchema = z.object({
+  id: z.string().uuid('Invalid subsidy application ID format'),
+  docId: z.string().uuid('Invalid document ID format'),
+});
+
 export const createSubsidySchema = z.object({
   externalReference: z.string().trim().max(100).optional(),
   farmerId: z.string().trim().min(1).optional(),
@@ -57,18 +62,23 @@ export const updateSubsidyStatusSchema = z.object({
   remarks: z.string().trim().max(1000).optional(),
 });
 
-export const addSubsidyDocumentSchema = z.object({
-  name: z.string().trim().min(2, 'Document name is required').max(150),
-  fileType: z.enum(ALLOWED_DOCUMENT_TYPES, {
-    message: 'Only PDF, JPEG, PNG, or WEBP documents are permitted',
-  }),
-  sizeBytes: z.coerce
-    .number()
-    .int()
-    .positive()
-    .max(5 * 1024 * 1024, 'Document size cannot exceed 5 MB'),
-  referenceUrl: z.string().trim().min(3).max(500),
-});
+export const addSubsidyDocumentSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Document name is required').max(150),
+    fileType: z.enum(ALLOWED_DOCUMENT_TYPES, {
+      message: 'Only PDF, JPEG, PNG, or WEBP documents are permitted',
+    }),
+    sizeBytes: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(5 * 1024 * 1024, 'Document size cannot exceed 5 MB'),
+    referenceUrl: z.string().trim().min(3).max(500).optional(),
+    contentBase64: z.string().min(4).optional(),
+  })
+  .refine((data) => Boolean(data.contentBase64 || data.referenceUrl), {
+    message: 'Either a file upload (contentBase64) or referenceUrl is required',
+  });
 
 export const listSubsidiesQuerySchema = z.object({
   page: z.coerce.number().int().positive().optional().default(1),

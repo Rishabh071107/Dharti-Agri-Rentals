@@ -195,19 +195,27 @@ describe('Phase B6 — Subsidy Management', () => {
     });
     assert.equal(badDoc.status, 400);
 
-    // Accept valid PDF
+    // Accept valid PDF upload and serve via authenticated GET endpoint
+    const samplePdfBase64 = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF').toString('base64');
     const goodDoc = await api(`/subsidies/${id}/documents`, {
       method: 'POST',
       token: tokens.MANAGER,
       body: {
-        name: 'Machinery Purchase Invoice',
+        name: 'Machinery Purchase Invoice.pdf',
         fileType: 'application/pdf',
-        sizeBytes: 245000,
-        referenceUrl: 'secure-docs/subsidy/inv-001.pdf',
+        sizeBytes: 56,
+        contentBase64: `data:application/pdf;base64,${samplePdfBase64}`,
       },
     });
     assert.equal(goodDoc.status, 201);
     assert.equal(goodDoc.body.data.documents.length, 1);
+
+    const docId = goodDoc.body.data.documents[0].id;
+    const downloadRes = await fetch(`${baseUrl}/subsidies/${id}/documents/${docId}`, {
+      headers: { Authorization: `Bearer ${tokens.MANAGER}` },
+    });
+    assert.equal(downloadRes.status, 200);
+    assert.equal(downloadRes.headers.get('content-type'), 'application/pdf');
 
     // FARMER and OPERATOR blocked
     const farmerRes = await api('/subsidies', { token: tokens.FARMER });

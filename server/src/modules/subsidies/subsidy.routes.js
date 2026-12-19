@@ -8,6 +8,7 @@ import {
   addSubsidyDocumentSchema,
   createSubsidySchema,
   listSubsidiesQuerySchema,
+  subsidyDocumentParamSchema,
   subsidyIdParamSchema,
   updateSubsidySchema,
   updateSubsidyStatusSchema,
@@ -63,6 +64,13 @@ router.post(
   authorize(ROLES.OWNER, ROLES.MANAGER),
   validate({ params: subsidyIdParamSchema, body: addSubsidyDocumentSchema }),
   subsidyController.addSubsidyDocument
+);
+
+router.get(
+  '/:id/documents/:docId',
+  authorize(ROLES.OWNER, ROLES.MANAGER),
+  validate({ params: subsidyDocumentParamSchema }),
+  subsidyController.getSubsidyDocumentFile
 );
 
 export default router;

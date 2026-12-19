@@ -32,3 +32,11 @@ export async function addSubsidyDocument(id, payload) {
   const response = await apiClient.post(`/subsidies/${id}/documents`, payload);
   return response.data;
 }
+
+export async function openSubsidyDocument(subsidyId, docId) {
+  const response = await apiClient.get(`/subsidies/${subsidyId}/documents/${docId}`, {
+    responseType: 'blob',
+  });
+  const blobUrl = URL.createObjectURL(response.data);
+  window.open(blobUrl, '_blank', 'noopener,noreferrer');
+}

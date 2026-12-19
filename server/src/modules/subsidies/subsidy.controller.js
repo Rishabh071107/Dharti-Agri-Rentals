@@ -101,6 +101,23 @@ export async function addSubsidyDocument(req, res, next) {
   }
 }
 
+export async function getSubsidyDocumentFile(req, res, next) {
+  try {
+    const fileInfo = await subsidyService.getSubsidyDocumentFile({
+      id: req.params.id,
+      docId: req.params.docId,
+    });
+    res.setHeader('Content-Type', fileInfo.fileType);
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${fileInfo.fileName.replace(/["\r\n]/g, '')}"`
+    );
+    return res.sendFile(fileInfo.filePath);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 export async function getSubsidySummary(_req, res, next) {
   try {
     const summary = await subsidyService.getSubsidySummary();

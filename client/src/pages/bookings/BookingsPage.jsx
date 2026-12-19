@@ -133,11 +133,11 @@ export default function BookingsPage({ openCreateByDefault = false }) {
       .catch(() => {});
 
     if (isStaff) {
-      getFarmers({ limit: 100 })
+      getFarmers({ limit: 100, isActive: 'true' })
         .then((res) => setFarmers(res.data || []))
         .catch(() => {});
     } else {
-      getFields({ limit: 100 })
+      getFields({ limit: 100, isActive: 'true' })
         .then((res) => setFields(res.data || []))
         .catch(() => {});
     }
@@ -145,7 +145,7 @@ export default function BookingsPage({ openCreateByDefault = false }) {
 
   useEffect(() => {
     if (!isStaff || !form.farmerId) return;
-    getFields({ farmerId: form.farmerId, limit: 100 })
+    getFields({ farmerId: form.farmerId, limit: 100, isActive: 'true' })
       .then((res) => setFields(res.data || []))
       .catch(() => setFields([]));
   }, [isStaff, form.farmerId]);

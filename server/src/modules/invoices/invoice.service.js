@@ -24,6 +24,7 @@ const ALLOWED_STATUS_TRANSITIONS = {
 };
 
 async function generateUniqueInvoiceNumber(tx) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('invoice_number_seq'))`;
   const year = new Date().getFullYear();
   const prefix = `INV-${year}-`;
 

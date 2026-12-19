@@ -71,6 +71,12 @@ export default function OperationalDashboardPage({ title }) {
             </div>
           </Card>
           <Card>
+            <div className="text-xs text-muted">Rejected Bookings</div>
+            <div className="metric-value" style={{ marginTop: '4px', color: 'var(--color-danger)' }}>
+              {counts.rejectedBookings ?? 0}
+            </div>
+          </Card>
+          <Card>
             <div className="text-xs text-muted">Active Jobs</div>
             <div className="metric-value" style={{ marginTop: '4px', color: 'var(--color-primary)' }}>
               {counts.activeJobs ?? 0}

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Plus, CheckCircle2, XCircle, Ban } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, CheckCircle2, XCircle, Ban, Calculator } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import {
   Badge,
@@ -17,7 +17,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { getFarmers } from '../../services/farmerService';
 import { getFields } from '../../services/fieldService';
-import { getMachineryCategories } from '../../services/machineryService';
+import { getMachineryCategories, getMachineryList } from '../../services/machineryService';
 import {
   approveBooking,
   cancelBooking,
@@ -43,6 +43,30 @@ const AREA_UNIT_OPTIONS = [
   { value: 'SQ_METER', label: 'Sq. Meter' },
   { value: 'BIGHA', label: 'Bigha' },
 ];
+
+const STANDARD_ACRE_FACTORS = {
+  ACRE: 1,
+  HECTARE: 2.47105,
+  CENT: 0.01,
+  SQ_METER: 0.000247105,
+};
+
+function formatInr(amount) {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+function parseDurationHours(startTime, endTime) {
+  if (!startTime || !endTime) return null;
+  const [sh, sm] = startTime.split(':').map(Number);
+  const [eh, em] = endTime.split(':').map(Number);
+  if ([sh, sm, eh, em].some((n) => Number.isNaN(n))) return null;
+  const diffMins = eh * 60 + em - (sh * 60 + sm);
+  return diffMins > 0 ? diffMins / 60 : null;
+}
 
 export function getBookingBadgeVariant(status) {
   switch (status) {
@@ -84,6 +108,7 @@ export default function BookingsPage({ openCreateByDefault = false }) {
   const [farmers, setFarmers] = useState([]);
   const [fields, setFields] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [machineryList, setMachineryList] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -132,6 +157,10 @@ export default function BookingsPage({ openCreateByDefault = false }) {
       .then((res) => setCategories(res.data?.categories || []))
       .catch(() => {});
 
+    getMachineryList({ limit: 100 })
+      .then((res) => setMachineryList(res.data || []))
+      .catch(() => {});
+
     if (isStaff) {
       getFarmers({ limit: 100, isActive: 'true' })
         .then((res) => setFarmers(res.data || []))
@@ -159,6 +188,130 @@ export default function BookingsPage({ openCreateByDefault = false }) {
       areaUnit: selected?.areaUnit || prev.areaUnit,
     }));
   }
+
+  const billEstimate = useMemo(() => {
+    if (!form.machineryCategoryId) return null;
+
+    const categoryMachines = machineryList.filter(
+      (m) => m.categoryId === form.machineryCategoryId
+    );
+    const activeMachines = categoryMachines.filter((m) => m.status !== 'INACTIVE');
+    const pool = activeMachines.length > 0 ? activeMachines : categoryMachines;
+
+    if (pool.length === 0) {
+      return {
+        amountText: 'Rate unavailable',
+        basisText: 'No machinery rates configured for this category yet.',
+        secondaryText: null,
+      };
+    }
+
+    const acreageRates = pool
+      .map((m) => Number(m.acreageRate))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    const hourlyRates = pool
+      .map((m) => Number(m.hourlyRate))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    const dailyRates = pool
+      .map((m) => Number(m.dailyRate))
+      .filter((n) => Number.isFinite(n) && n > 0);
+
+    const areaNum = Number(form.requestedArea);
+    const factor = STANDARD_ACRE_FACTORS[form.areaUnit];
+    const areaInAcres = Number.isFinite(areaNum) && areaNum > 0 && factor ? areaNum * factor : null;
+    const durationHours = parseDurationHours(form.preferredStartTime, form.preferredEndTime);
+
+    const formatRange = (min, max, suffix = '') =>
+      min === max ? `${formatInr(min)}${suffix}` : `${formatInr(min)} – ${formatInr(max)}${suffix}`;
+
+    if (areaInAcres !== null && acreageRates.length > 0) {
+      const minRate = Math.min(...acreageRates);
+      const maxRate = Math.max(...acreageRates);
+      const minTotal = areaInAcres * minRate;
+      const maxTotal = areaInAcres * maxRate;
+
+      let secondaryText = null;
+      if (durationHours && hourlyRates.length > 0) {
+        const minHr = Math.min(...hourlyRates);
+        const maxHr = Math.max(...hourlyRates);
+        secondaryText = `Time-based reference (${durationHours.toFixed(2)} hrs): ${formatRange(
+          durationHours * minHr,
+          durationHours * maxHr
+        )}`;
+      }
+
+      return {
+        amountText: formatRange(minTotal, maxTotal),
+        basisText: `Based on ${areaInAcres.toFixed(2)} acre${areaInAcres === 1 ? '' : 's'} × ${formatRange(
+          minRate,
+          maxRate,
+          '/acre'
+        )}`,
+        secondaryText,
+      };
+    }
+
+    if (durationHours && hourlyRates.length > 0) {
+      const minHr = Math.min(...hourlyRates);
+      const maxHr = Math.max(...hourlyRates);
+      return {
+        amountText: formatRange(durationHours * minHr, durationHours * maxHr),
+        basisText: `Based on ${durationHours.toFixed(2)} hr${durationHours === 1 ? '' : 's'} × ${formatRange(
+          minHr,
+          maxHr,
+          '/hr'
+        )}`,
+        secondaryText: null,
+      };
+    }
+
+    if (form.areaUnit === 'BIGHA' && Number.isFinite(areaNum) && areaNum > 0 && acreageRates.length > 0) {
+      const minRate = Math.min(...acreageRates);
+      const maxRate = Math.max(...acreageRates);
+      return {
+        amountText: formatRange(minRate, maxRate, '/acre'),
+        basisText: 'Bigha-to-acre conversion depends on regional factor; category acreage rate shown.',
+        secondaryText: null,
+      };
+    }
+
+    if (acreageRates.length > 0) {
+      return {
+        amountText: formatRange(Math.min(...acreageRates), Math.max(...acreageRates), '/acre'),
+        basisText: 'Enter requested area to calculate rough bill estimate.',
+        secondaryText: null,
+      };
+    }
+
+    if (hourlyRates.length > 0) {
+      return {
+        amountText: formatRange(Math.min(...hourlyRates), Math.max(...hourlyRates), '/hr'),
+        basisText: 'Enter preferred start and end time to calculate hourly estimate.',
+        secondaryText: null,
+      };
+    }
+
+    if (dailyRates.length > 0) {
+      return {
+        amountText: formatRange(Math.min(...dailyRates), Math.max(...dailyRates), '/day'),
+        basisText: 'Category billed on daily rate.',
+        secondaryText: null,
+      };
+    }
+
+    return {
+      amountText: 'Rate unavailable',
+      basisText: 'No rental rates configured for machinery in this category.',
+      secondaryText: null,
+    };
+  }, [
+    form.machineryCategoryId,
+    form.requestedArea,
+    form.areaUnit,
+    form.preferredStartTime,
+    form.preferredEndTime,
+    machineryList,
+  ]);
 
   async function handleCreateSubmit(e) {
     e.preventDefault();
@@ -323,7 +476,7 @@ export default function BookingsPage({ openCreateByDefault = false }) {
               </Button>
             </>
           )}
-          {(row.status === 'PENDING' || (isStaff && row.status === 'APPROVED')) && (
+          {!isStaff && row.status === 'PENDING' && (
             <Button
               size="sm"
               variant="ghost"
@@ -516,6 +669,40 @@ export default function BookingsPage({ openCreateByDefault = false }) {
             value={form.notes}
             onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
           />
+          {billEstimate && (
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-border)',
+                backgroundColor: 'var(--color-surface-subtle, #f8f6f9)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-sm">
+                <span className="flex items-center gap-xs text-sm font-semibold">
+                  <Calculator size={16} />
+                  Rough Bill Estimate
+                </span>
+                <span
+                  className="font-semibold"
+                  style={{ fontSize: '1.05rem', color: 'var(--color-primary)' }}
+                >
+                  {billEstimate.amountText}
+                </span>
+              </div>
+              <div className="text-xs text-muted" style={{ marginTop: '4px' }}>
+                {billEstimate.basisText}
+              </div>
+              {billEstimate.secondaryText && (
+                <div className="text-xs text-muted" style={{ marginTop: '2px' }}>
+                  {billEstimate.secondaryText}
+                </div>
+              )}
+              <div className="text-xs text-muted" style={{ marginTop: '4px' }}>
+                Indicative only — final invoice depends on assigned machine and verified work.
+              </div>
+            </div>
+          )}
         </form>
       </Modal>
 

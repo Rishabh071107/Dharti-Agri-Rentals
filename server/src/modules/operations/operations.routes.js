@@ -23,17 +23,18 @@ router.get(
             message: 'Farmer overview retrieved',
             data: {
               role: req.user.role,
-              counts: { fields: 0, bookings: 0, pendingBookings: 0, activeJobs: 0, verifiedJobs: 0 },
+              counts: { fields: 0, bookings: 0, pendingBookings: 0, rejectedBookings: 0, activeJobs: 0, verifiedJobs: 0 },
               recentBookings: [],
             },
           });
         }
 
-        const [fields, bookings, pendingBookings, activeJobs, verifiedJobs, recentBookings] =
+        const [fields, bookings, pendingBookings, rejectedBookings, activeJobs, verifiedJobs, recentBookings] =
           await Promise.all([
             prisma.farmerField.count({ where: { farmerId: farmer.id, isActive: true } }),
             prisma.booking.count({ where: { farmerId: farmer.id } }),
             prisma.booking.count({ where: { farmerId: farmer.id, status: 'PENDING' } }),
+            prisma.booking.count({ where: { farmerId: farmer.id, status: 'REJECTED' } }),
             prisma.job.count({
               where: {
                 farmerId: farmer.id,
@@ -53,7 +54,7 @@ router.get(
           message: 'Farmer overview retrieved',
           data: {
             role: req.user.role,
-            counts: { fields, bookings, pendingBookings, activeJobs, verifiedJobs },
+            counts: { fields, bookings, pendingBookings, rejectedBookings, activeJobs, verifiedJobs },
             recentBookings,
           },
         });

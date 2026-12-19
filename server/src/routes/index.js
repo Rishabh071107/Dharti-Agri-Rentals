@@ -1,17 +1,29 @@
 import { Router } from 'express';
+import prisma from '../config/prisma.js';
 import authRoutes from '../modules/auth/auth.routes.js';
 import rbacRoutes from './rbac.routes.js';
+import { sendSuccess, sendError } from '../utils/apiResponse.js';
 
 const router = Router();
 
-router.get('/health', (_req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'Dharti Agri Rentals API is running',
-    data: {
-      status: 'up',
-    },
-  });
+router.get('/health', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return sendSuccess(res, {
+      status: 200,
+      message: 'Dharti Agri Rentals API is running',
+      data: {
+        status: 'healthy',
+        database: 'connected',
+      },
+    });
+  } catch {
+    return sendError(res, {
+      status: 503,
+      message: 'Database connectivity check failed',
+      errors: [{ field: 'database', message: 'disconnected' }],
+    });
+  }
 });
 
 router.use('/auth', authRoutes);

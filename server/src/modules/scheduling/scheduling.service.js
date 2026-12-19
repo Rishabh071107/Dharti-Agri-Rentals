@@ -1,5 +1,6 @@
 import prisma from '../../config/prisma.js';
 import AppError from '../../utils/AppError.js';
+import * as notificationService from '../notifications/notification.service.js';
 import { SAFE_USER_SELECT } from '../../middleware/auth.middleware.js';
 
 export const DEFAULT_SHIFT_START_HOUR = 6; // 06:00
@@ -241,7 +242,7 @@ export async function confirmAllocation(data, actor) {
   const bufferMinutes = data.bufferMinutes ?? 30;
   const { bufferedStart, bufferedEnd } = withBuffer(start, end, bufferMinutes);
 
-  return prisma.$transaction(async (tx) => {
+  const allocation = await prisma.$transaction(async (tx) => {
     const booking = await tx.booking.findUnique({ where: { id: data.bookingId } });
     if (!booking) {
       throw new AppError('Booking not found', 404);
@@ -314,7 +315,7 @@ export async function confirmAllocation(data, actor) {
       data: { status: 'SCHEDULED' },
     });
 
-    const allocation = await tx.scheduleAllocation.create({
+    const created = await tx.scheduleAllocation.create({
       data: {
         bookingId: data.bookingId,
         machineryId: data.machineryId,
@@ -331,6 +332,33 @@ export async function confirmAllocation(data, actor) {
       include: ALLOCATION_INCLUDE,
     });
 
-    return allocation;
+    return created;
   });
+
+  await notificationService.safeNotify(async () => {
+    if (allocation.operator?.userId) {
+      await notificationService.createNotification({
+        userId: allocation.operator.userId,
+        title: 'Schedule assigned',
+        message: `You have been scheduled to operate ${allocation.machinery?.name || 'machinery'} for booking ${allocation.booking?.bookingNumber || ''}.`,
+        type: 'INFO',
+        category: 'SCHEDULING',
+        actionUrl: '/operator/dashboard',
+        dedupeKey: `schedule-op:${allocation.id}`,
+      });
+    }
+    if (allocation.booking?.farmer?.userId) {
+      await notificationService.createNotification({
+        userId: allocation.booking.farmer.userId,
+        title: 'Machinery & operator scheduled',
+        message: `${allocation.machinery?.name || 'Equipment'} with ${allocation.operator?.user?.name || 'an operator'} is scheduled for booking ${allocation.booking?.bookingNumber || ''}.`,
+        type: 'SUCCESS',
+        category: 'SCHEDULING',
+        actionUrl: '/farmer/bookings',
+        dedupeKey: `schedule-farmer:${allocation.id}`,
+      });
+    }
+  });
+
+  return allocation;
 }

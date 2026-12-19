@@ -3,6 +3,7 @@ import AppError from '../../utils/AppError.js';
 import { SAFE_USER_SELECT } from '../../middleware/auth.middleware.js';
 import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
 import { convertToAcres } from '../../utils/areaUnits.js';
+import * as notificationService from '../notifications/notification.service.js';
 
 const FIELD_INCLUDE = {
   farmer: {
@@ -116,6 +117,28 @@ export async function createField(data, actor) {
       isActive: true,
     },
     include: FIELD_INCLUDE,
+  });
+
+  await notificationService.safeNotify(async () => {
+    if (farmer.userId) {
+      await notificationService.createNotification({
+        userId: farmer.userId,
+        title: 'Field registered',
+        message: `Field "${field.fieldName}" (${field.area} ${field.areaUnit}) has been added.`,
+        type: 'SUCCESS',
+        category: 'SYSTEM',
+        actionUrl: '/farmer/fields',
+        dedupeKey: `field-created:${field.id}`,
+      });
+    }
+    await notificationService.notifyRole('MANAGER', {
+      title: 'New field registered',
+      message: `${field.fieldName} (${field.area} ${field.areaUnit}, ${field.village}) registered.`,
+      type: 'INFO',
+      category: 'SYSTEM',
+      actionUrl: '/manager/fields',
+      dedupeKey: `field-created-mgr:${field.id}`,
+    });
   });
 
   return withAreaMetadata(field);

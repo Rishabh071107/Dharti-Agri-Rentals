@@ -3,6 +3,7 @@ import prisma from '../../config/prisma.js';
 import AppError from '../../utils/AppError.js';
 import { SAFE_USER_SELECT } from '../../middleware/auth.middleware.js';
 import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
+import * as notificationService from '../notifications/notification.service.js';
 import { intervalsOverlap } from '../scheduling/scheduling.service.js';
 
 export const JOB_INCLUDE = {
@@ -126,7 +127,7 @@ export async function listJobs(query = {}, actor) {
 }
 
 export async function createJobFromBooking(data) {
-  return prisma.$transaction(async (tx) => {
+  const job = await prisma.$transaction(async (tx) => {
     const booking = await tx.booking.findUnique({
       where: { id: data.bookingId },
       include: { allocation: true, job: true },
@@ -218,6 +219,33 @@ export async function createJobFromBooking(data) {
 
     return job;
   });
+
+  await notificationService.safeNotify(async () => {
+    if (job.operator?.userId) {
+      await notificationService.createNotification({
+        userId: job.operator.userId,
+        title: 'New job assigned',
+        message: `Job ${job.jobNumber} (${job.machinery?.name || 'Machinery'}) has been assigned to you.`,
+        type: 'INFO',
+        category: 'JOB',
+        actionUrl: '/operator/dashboard',
+        dedupeKey: `job-assigned-op:${job.id}`,
+      });
+    }
+    if (job.farmer?.userId) {
+      await notificationService.createNotification({
+        userId: job.farmer.userId,
+        title: 'Job assigned for your booking',
+        message: `Job ${job.jobNumber} has been assigned to ${job.operator?.user?.name || 'an operator'}.`,
+        type: 'INFO',
+        category: 'JOB',
+        actionUrl: '/farmer/bookings',
+        dedupeKey: `job-assigned-farmer:${job.id}`,
+      });
+    }
+  });
+
+  return job;
 }
 
 export async function getJobById(id, actor) {
@@ -310,7 +338,7 @@ export async function startJob(id, data, actor) {
     throw new AppError(`Cannot start job in ${existing.status} status`, 409);
   }
 
-  return prisma.$transaction(async (tx) => {
+  const updated = await prisma.$transaction(async (tx) => {
     await tx.booking.update({
       where: { id: existing.bookingId },
       data: { status: 'IN_PROGRESS' },
@@ -329,6 +357,30 @@ export async function startJob(id, data, actor) {
       include: JOB_INCLUDE,
     });
   });
+
+  await notificationService.safeNotify(async () => {
+    if (updated.farmer?.userId) {
+      await notificationService.createNotification({
+        userId: updated.farmer.userId,
+        title: 'Work started on your field',
+        message: `Operator ${updated.operator?.user?.name || ''} started job ${updated.jobNumber}.`,
+        type: 'INFO',
+        category: 'JOB',
+        actionUrl: '/farmer/bookings',
+        dedupeKey: `job-started-farmer:${updated.id}`,
+      });
+    }
+    await notificationService.notifyRole('MANAGER', {
+      title: 'Job started',
+      message: `${updated.operator?.user?.name || 'Operator'} started job ${updated.jobNumber}.`,
+      type: 'INFO',
+      category: 'JOB',
+      actionUrl: '/manager/jobs',
+      dedupeKey: `job-started-mgr:${updated.id}`,
+    });
+  });
+
+  return updated;
 }
 
 export async function completeJob(id, data, actor) {
@@ -355,7 +407,7 @@ export async function completeJob(id, data, actor) {
     throw new AppError('Final meter reading cannot be less than initial meter reading', 400);
   }
 
-  return prisma.job.update({
+  const updated = await prisma.job.update({
     where: { id },
     data: {
       status: 'SUBMITTED',
@@ -367,6 +419,30 @@ export async function completeJob(id, data, actor) {
     },
     include: JOB_INCLUDE,
   });
+
+  await notificationService.safeNotify(async () => {
+    await notificationService.notifyRole('MANAGER', {
+      title: 'Job completion submitted for verification',
+      message: `Job ${updated.jobNumber} (${updated.completedArea} ${updated.areaUnit}) is awaiting verification.`,
+      type: 'WARNING',
+      category: 'JOB',
+      actionUrl: '/manager/jobs',
+      dedupeKey: `job-submitted-mgr:${updated.id}`,
+    });
+    if (updated.farmer?.userId) {
+      await notificationService.createNotification({
+        userId: updated.farmer.userId,
+        title: 'Field work completed',
+        message: `Work for job ${updated.jobNumber} has been completed and submitted for verification.`,
+        type: 'SUCCESS',
+        category: 'JOB',
+        actionUrl: '/farmer/bookings',
+        dedupeKey: `job-submitted-farmer:${updated.id}`,
+      });
+    }
+  });
+
+  return updated;
 }
 
 export async function addJobEvidence(id, { file, evidenceType = 'COMPLETION', notes }, actor) {
@@ -443,7 +519,7 @@ export async function verifyJob(id, { decision, verificationRemarks }, actor) {
     throw new AppError('Verification remarks are required when disputing a job', 400);
   }
 
-  return prisma.$transaction(async (tx) => {
+  const updated = await prisma.$transaction(async (tx) => {
     if (decision === 'VERIFIED') {
       await tx.booking.update({
         where: { id: existing.bookingId },
@@ -462,4 +538,36 @@ export async function verifyJob(id, { decision, verificationRemarks }, actor) {
       include: JOB_INCLUDE,
     });
   });
+
+  await notificationService.safeNotify(async () => {
+    const isVerified = decision === 'VERIFIED';
+    if (updated.operator?.userId) {
+      await notificationService.createNotification({
+        userId: updated.operator.userId,
+        title: isVerified ? 'Job verified' : 'Job disputed',
+        message: isVerified
+          ? `Job ${updated.jobNumber} has been verified by the manager.`
+          : `Job ${updated.jobNumber} was marked DISPUTED: ${verificationRemarks}`,
+        type: isVerified ? 'SUCCESS' : 'ERROR',
+        category: 'JOB',
+        actionUrl: '/operator/dashboard',
+        dedupeKey: `job-verified-op:${updated.id}:${decision}`,
+      });
+    }
+    if (updated.farmer?.userId) {
+      await notificationService.createNotification({
+        userId: updated.farmer.userId,
+        title: isVerified ? 'Job verified & completed' : 'Job under review',
+        message: isVerified
+          ? `Job ${updated.jobNumber} has been verified.`
+          : `Job ${updated.jobNumber} is under review (${verificationRemarks}).`,
+        type: isVerified ? 'SUCCESS' : 'WARNING',
+        category: 'JOB',
+        actionUrl: '/farmer/bookings',
+        dedupeKey: `job-verified-farmer:${updated.id}:${decision}`,
+      });
+    }
+  });
+
+  return updated;
 }

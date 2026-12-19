@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import crypto from 'node:crypto';
 import prisma from '../../config/prisma.js';
 import AppError from '../../utils/AppError.js';
+import * as notificationService from '../notifications/notification.service.js';
 import { SAFE_USER_SELECT } from '../../middleware/auth.middleware.js';
 import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
 
@@ -70,7 +71,7 @@ export async function createFarmer(data) {
   const rawPassword = data.password || crypto.randomBytes(12).toString('base64url');
   const passwordHash = await bcrypt.hash(rawPassword, 10);
 
-  return prisma.$transaction(async (tx) => {
+  const created = await prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
       data: {
         name: data.name,
@@ -99,6 +100,28 @@ export async function createFarmer(data) {
 
     return farmer;
   });
+
+  await notificationService.safeNotify(async () => {
+    await notificationService.createNotification({
+      userId: created.userId,
+      title: 'Welcome to Dharti Agri Rentals',
+      message: `Your farmer profile (${created.farmerCode}) has been registered.`,
+      type: 'SUCCESS',
+      category: 'SYSTEM',
+      actionUrl: '/farmer/dashboard',
+      dedupeKey: `farmer-welcome:${created.id}`,
+    });
+    await notificationService.notifyRole('MANAGER', {
+      title: 'New farmer registered',
+      message: `${created.user?.name || 'A farmer'} (${created.village}) has been registered.`,
+      type: 'INFO',
+      category: 'SYSTEM',
+      actionUrl: `/manager/farmers/${created.id}`,
+      dedupeKey: `farmer-created:${created.id}`,
+    });
+  });
+
+  return created;
 }
 
 export async function getFarmerById(id, actor) {

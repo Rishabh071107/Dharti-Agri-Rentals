@@ -4,6 +4,7 @@ import AppError from '../../utils/AppError.js';
 import { SAFE_USER_SELECT } from '../../middleware/auth.middleware.js';
 import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
 import { convertToAcres } from '../../utils/areaUnits.js';
+import * as notificationService from '../notifications/notification.service.js';
 
 const BOOKING_INCLUDE = {
   farmer: {
@@ -159,7 +160,7 @@ export async function createBooking(data, actor) {
     throw new AppError('Valid preferredDate is required', 400);
   }
 
-  return prisma.booking.create({
+  const booking = await prisma.booking.create({
     data: {
       bookingNumber: generateBookingNumber(),
       farmerId: targetFarmerId,
@@ -177,6 +178,31 @@ export async function createBooking(data, actor) {
     },
     include: BOOKING_INCLUDE,
   });
+
+  await notificationService.safeNotify(async () => {
+    const farmerUserId = booking.farmer?.userId || farmer.userId;
+    if (farmerUserId) {
+      await notificationService.createNotification({
+        userId: farmerUserId,
+        title: 'Booking request submitted',
+        message: `Your booking ${booking.bookingNumber} (${booking.machineryCategory?.name || 'Equipment'}) is pending approval.`,
+        type: 'INFO',
+        category: 'BOOKING',
+        actionUrl: '/farmer/bookings',
+        dedupeKey: `booking-created-farmer:${booking.id}`,
+      });
+    }
+    await notificationService.notifyRole('MANAGER', {
+      title: 'New booking received',
+      message: `${booking.farmer?.user?.name || 'A farmer'} submitted booking ${booking.bookingNumber} for ${booking.machineryCategory?.name || 'machinery'}.`,
+      type: 'INFO',
+      category: 'BOOKING',
+      actionUrl: '/manager/bookings',
+      dedupeKey: `booking-created-mgr:${booking.id}`,
+    });
+  });
+
+  return booking;
 }
 
 export async function getBookingById(id, actor) {
@@ -262,7 +288,7 @@ export async function approveBooking(id, actor) {
     throw new AppError(`Cannot approve booking in ${existing.status} status`, 409);
   }
 
-  return prisma.booking.update({
+  const updated = await prisma.booking.update({
     where: { id },
     data: {
       status: 'APPROVED',
@@ -272,6 +298,23 @@ export async function approveBooking(id, actor) {
     },
     include: BOOKING_INCLUDE,
   });
+
+  await notificationService.safeNotify(async () => {
+    const farmerUserId = updated.farmer?.userId;
+    if (farmerUserId) {
+      await notificationService.createNotification({
+        userId: farmerUserId,
+        title: 'Booking approved',
+        message: `Your booking ${updated.bookingNumber} has been approved and is ready for scheduling.`,
+        type: 'SUCCESS',
+        category: 'BOOKING',
+        actionUrl: '/farmer/bookings',
+        dedupeKey: `booking-approved:${updated.id}`,
+      });
+    }
+  });
+
+  return updated;
 }
 
 export async function rejectBooking(id, rejectionReason, actor) {
@@ -284,7 +327,7 @@ export async function rejectBooking(id, rejectionReason, actor) {
     throw new AppError(`Cannot reject booking in ${existing.status} status`, 409);
   }
 
-  return prisma.booking.update({
+  const updated = await prisma.booking.update({
     where: { id },
     data: {
       status: 'REJECTED',
@@ -294,6 +337,23 @@ export async function rejectBooking(id, rejectionReason, actor) {
     },
     include: BOOKING_INCLUDE,
   });
+
+  await notificationService.safeNotify(async () => {
+    const farmerUserId = updated.farmer?.userId;
+    if (farmerUserId) {
+      await notificationService.createNotification({
+        userId: farmerUserId,
+        title: 'Booking rejected',
+        message: `Booking ${updated.bookingNumber} was rejected: ${rejectionReason}`,
+        type: 'WARNING',
+        category: 'BOOKING',
+        actionUrl: '/farmer/bookings',
+        dedupeKey: `booking-rejected:${updated.id}`,
+      });
+    }
+  });
+
+  return updated;
 }
 
 export async function cancelBooking(id, actor) {
@@ -318,11 +378,36 @@ export async function cancelBooking(id, actor) {
     throw new AppError(`Cannot cancel booking in ${existing.status} status`, 409);
   }
 
-  return prisma.booking.update({
+  const updated = await prisma.booking.update({
     where: { id },
     data: {
       status: 'CANCELLED',
     },
     include: BOOKING_INCLUDE,
   });
+
+  await notificationService.safeNotify(async () => {
+    if (actor.role === 'FARMER') {
+      await notificationService.notifyRole('MANAGER', {
+        title: 'Booking cancelled by farmer',
+        message: `${updated.farmer?.user?.name || 'Farmer'} cancelled booking ${updated.bookingNumber}.`,
+        type: 'WARNING',
+        category: 'BOOKING',
+        actionUrl: '/manager/bookings',
+        dedupeKey: `booking-cancelled-mgr:${updated.id}`,
+      });
+    } else if (updated.farmer?.userId) {
+      await notificationService.createNotification({
+        userId: updated.farmer.userId,
+        title: 'Booking cancelled',
+        message: `Booking ${updated.bookingNumber} has been cancelled.`,
+        type: 'WARNING',
+        category: 'BOOKING',
+        actionUrl: '/farmer/bookings',
+        dedupeKey: `booking-cancelled-farmer:${updated.id}`,
+      });
+    }
+  });
+
+  return updated;
 }

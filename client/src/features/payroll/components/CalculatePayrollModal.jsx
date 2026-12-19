@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, FormField, Input, Modal, Select, Textarea } from '../../../components/ui';
 import { formatCurrency } from '../../invoices/invoiceUtils';
 import { calculatePayroll, getOperators } from '../payrollApi';
 
 export default function CalculatePayrollModal({ isOpen, onClose, onCreated }) {
+  const formRef = useRef(null);
   const [operators, setOperators] = useState([]);
   const [operatorId, setOperatorId] = useState('');
-  const [periodStart, setPeriodStart] = useState('');
-  const [periodEnd, setPeriodEnd] = useState('');
+  const [periodStart, setPeriodStart] = useState('2026-12-16');
+  const [periodEnd, setPeriodEnd] = useState('2026-12-31');
   const [adjustments, setAdjustments] = useState('0');
   const [adjustmentReason, setAdjustmentReason] = useState('');
   const [notes, setNotes] = useState('');
@@ -21,6 +22,8 @@ export default function CalculatePayrollModal({ isOpen, onClose, onCreated }) {
   useEffect(() => {
     if (!isOpen) return;
     setError('');
+    setPeriodStart('2026-12-16');
+    setPeriodEnd('2026-12-31');
     setAdjustments('0');
     setAdjustmentReason('');
     setNotes('');
@@ -91,6 +94,7 @@ export default function CalculatePayrollModal({ isOpen, onClose, onCreated }) {
       onClose();
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to calculate payroll');
+      formRef.current?.closest('.modal__body')?.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSubmitting(false);
     }
@@ -112,7 +116,7 @@ export default function CalculatePayrollModal({ isOpen, onClose, onCreated }) {
         </>
       }
     >
-      <form id="calculate-payroll-form" onSubmit={handleSubmit} className="invoice-form">
+      <form ref={formRef} id="calculate-payroll-form" onSubmit={handleSubmit} className="invoice-form">
         {error && <div className="alert alert--danger">{error}</div>}
 
         <FormField label="Operator" required>

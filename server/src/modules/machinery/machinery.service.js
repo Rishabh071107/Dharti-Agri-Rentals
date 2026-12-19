@@ -203,3 +203,71 @@ export async function updateMachineryStatus(id, status) {
     include: { category: true },
   });
 }
+
+export async function deleteMachinery(id) {
+  const existing = await prisma.machinery.findUnique({
+    where: { id },
+    include: {
+      _count: {
+        select: {
+          requestedBookings: true,
+          allocations: true,
+          jobs: true,
+        },
+      },
+    },
+  });
+
+  if (!existing) {
+    throw new AppError('Machinery not found', 404);
+  }
+
+  const [invoiceCount, maintenanceCount, fuelCount, subsidyCount] = await Promise.all([
+    prisma.invoice.count({ where: { machineryId: id } }),
+    prisma.maintenanceRecord.count({ where: { machineryId: id } }),
+    prisma.fuelRecord.count({ where: { machineryId: id } }),
+    prisma.subsidyApplication.count({ where: { machineryId: id } }),
+  ]);
+
+  const counts = existing._count || {};
+  const hasLinkedRecords =
+    Object.values(counts).some((c) => c > 0) ||
+    invoiceCount > 0 ||
+    maintenanceCount > 0 ||
+    fuelCount > 0 ||
+    subsidyCount > 0;
+
+  if (hasLinkedRecords) {
+    throw new AppError(
+      'Cannot permanently delete machinery with linked bookings, schedules, jobs, invoices, maintenance, fuel, or subsidy records. Mark it INACTIVE instead.',
+      409
+    );
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const deleted = await tx.machinery.delete({ where: { id } });
+
+    const remainingInCategory = await tx.machinery.count({
+      where: {
+        categoryId: existing.categoryId,
+        status: { not: 'INACTIVE' },
+      },
+    });
+
+    if (remainingInCategory === 0) {
+      await tx.booking.updateMany({
+        where: {
+          machineryCategoryId: existing.categoryId,
+          status: { in: ['PENDING', 'APPROVED'] },
+        },
+        data: {
+          status: 'CANCELLED',
+          rejectionReason: 'Automatically cancelled: no machinery remaining in this category',
+          reviewedAt: new Date(),
+        },
+      });
+    }
+
+    return deleted;
+  });
+}

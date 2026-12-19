@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Eye, Tags } from 'lucide-react';
+import { Plus, Eye, Tags, Trash2 } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   Input,
   Modal,
   Pagination,
@@ -17,6 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
   createMachinery,
   createMachineryCategory,
+  deleteMachinery,
   getMachineryCategories,
   getMachineryList,
   updateMachineryStatus,
@@ -63,7 +65,8 @@ const INITIAL_FORM = {
 
 export default function MachineryListPage() {
   const { user } = useAuth();
-  const basePath = user?.role === 'OWNER' ? '/owner/machinery' : '/manager/machinery';
+  const isOwner = user?.role === 'OWNER';
+  const basePath = isOwner ? '/owner/machinery' : '/manager/machinery';
 
   const [machinery, setMachinery] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -86,6 +89,9 @@ export default function MachineryListPage() {
   const [newCategoryDesc, setNewCategoryDesc] = useState('');
   const [categoryError, setCategoryError] = useState('');
   const [savingCategory, setSavingCategory] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadCategories = useCallback(async () => {
     try {
@@ -181,6 +187,22 @@ export default function MachineryListPage() {
     }
   }
 
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError('');
+    try {
+      await deleteMachinery(deleteTarget.id);
+      setDeleteTarget(null);
+      await loadMachinery();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete machinery.');
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const columns = [
     { key: 'machineCode', header: 'Code' },
     {
@@ -229,19 +251,26 @@ export default function MachineryListPage() {
             <Eye size={14} />
             View
           </Link>
-          <select
-            aria-label={`Change status for ${row.name}`}
-            className="select-control"
-            style={{ height: '32px', width: 'auto', fontSize: '12px' }}
-            value={row.status}
-            onChange={(e) => handleQuickStatusChange(row.id, e.target.value)}
-          >
-            {MACHINERY_STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+          <div style={{ minWidth: '150px' }}>
+            <Select
+              aria-label={`Change status for ${row.name}`}
+              style={{ height: '32px', fontSize: '12px' }}
+              value={row.status}
+              onChange={(e) => handleQuickStatusChange(row.id, e.target.value)}
+              options={MACHINERY_STATUS_OPTIONS}
+            />
+          </div>
+          {isOwner && (
+            <Button
+              size="sm"
+              variant="danger"
+              icon={Trash2}
+              onClick={() => setDeleteTarget(row)}
+              aria-label={`Delete ${row.name}`}
+            >
+              Delete
+            </Button>
+          )}
         </div>
       ),
     },
@@ -481,6 +510,17 @@ export default function MachineryListPage() {
           </div>
         </div>
       </Modal>
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        title="Delete Machinery Permanently"
+        message={`Are you sure you want to permanently delete "${deleteTarget?.name || ''}" (${deleteTarget?.machineCode || ''})? This action cannot be undone.`}
+        confirmLabel="Delete Permanently"
+        variant="danger"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </DashboardLayout>
   );
 }

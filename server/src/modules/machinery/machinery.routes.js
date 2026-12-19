@@ -75,4 +75,11 @@ router.patch(
   machineryController.updateStatus
 );
 
+router.delete(
+  '/:id',
+  authorize(ROLES.OWNER),
+  validate({ params: idParamSchema }),
+  machineryController.remove
+);
+
 export default router;

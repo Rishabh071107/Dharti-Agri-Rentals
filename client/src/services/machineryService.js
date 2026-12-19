@@ -41,3 +41,8 @@ export async function updateMachineryStatus(id, status) {
   const response = await apiClient.patch(`/machinery/${id}/status`, { status });
   return response.data;
 }
+
+export async function deleteMachinery(id) {
+  const response = await apiClient.delete(`/machinery/${id}`);
+  return response.data;
+}

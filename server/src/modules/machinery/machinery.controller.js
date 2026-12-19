@@ -112,3 +112,14 @@ export async function updateStatus(req, res, next) {
     return next(err);
   }
 }
+
+export async function remove(req, res, next) {
+  try {
+    await machineryService.deleteMachinery(req.params.id);
+    return sendSuccess(res, {
+      message: 'Machinery deleted permanently',
+    });
+  } catch (err) {
+    return next(err);
+  }
+}

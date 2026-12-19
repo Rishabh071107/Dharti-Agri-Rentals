@@ -31,6 +31,16 @@ enum MachineryStatus {
   INACTIVE
 }
 
+enum BookingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -44,6 +54,7 @@ model User {
 
   operatorProfile OperatorProfile?
   farmerProfile   FarmerProfile?
+  reviewedBookings Booking[]       @relation("BookingReviewer")
 
   @@index([role])
 }
@@ -63,6 +74,7 @@ model FarmerProfile {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   fields FarmerField[]
+  bookings Booking[]
 
   @@index([village])
   @@index([isActive])
@@ -83,6 +95,7 @@ model FarmerField {
   updatedAt           DateTime @updatedAt
 
   farmer FarmerProfile @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  bookings Booking[]
 
   @@index([farmerId])
   @@index([village])
@@ -98,6 +111,7 @@ model MachineryCategory {
   updatedAt   DateTime @updatedAt
 
   machinery Machinery[]
+  bookings  Booking[]
 }
 
 model Machinery {
@@ -120,9 +134,43 @@ model Machinery {
   updatedAt          DateTime        @updatedAt
 
   category MachineryCategory @relation(fields: [categoryId], references: [id])
+  requestedBookings Booking[]
 
   @@index([categoryId])
   @@index([status])
+}
+
+model Booking {
+  id                  String        @id @default(uuid())
+  bookingNumber       String        @unique
+  farmerId            String
+  fieldId             String?
+  machineryCategoryId String
+  requestedMachineId  String?
+  requestedArea       Decimal       @db.Decimal(10, 2)
+  areaUnit            AreaUnit      @default(ACRE)
+  preferredDate       DateTime
+  preferredStartTime  DateTime?
+  preferredEndTime    DateTime?
+  locationDescription String
+  notes               String?
+  rejectionReason     String?
+  status              BookingStatus @default(PENDING)
+  reviewedById        String?
+  reviewedAt          DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  farmer            FarmerProfile     @relation(fields: [farmerId], references: [id])
+  field             FarmerField?      @relation(fields: [fieldId], references: [id])
+  machineryCategory MachineryCategory @relation(fields: [machineryCategoryId], references: [id])
+  requestedMachine  Machinery?        @relation(fields: [requestedMachineId], references: [id])
+  reviewedBy        User?             @relation("BookingReviewer", fields: [reviewedById], references: [id])
+
+  @@index([farmerId])
+  @@index([fieldId])
+  @@index([status])
+  @@index([preferredDate])
 }
 
 model OperatorProfile {

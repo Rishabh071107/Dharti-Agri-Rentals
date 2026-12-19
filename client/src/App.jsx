@@ -10,6 +10,7 @@ import FarmerDetailPage from './pages/farmers/FarmerDetailPage';
 import FieldsPage from './pages/fields/FieldsPage';
 import MachineryListPage from './pages/machinery/MachineryListPage';
 import MachineryDetailPage from './pages/machinery/MachineryDetailPage';
+import BookingsPage from './pages/bookings/BookingsPage';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { Card, Badge, Loader } from './components/ui';
 import { ROLES, getDashboardRouteForRole } from './config/navigation';
@@ -99,6 +100,14 @@ export default function App() {
             }
           />
           <Route
+            path="/owner/bookings"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <BookingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/owner/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
@@ -147,6 +156,14 @@ export default function App() {
             }
           />
           <Route
+            path="/manager/bookings"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <BookingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/manager/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
@@ -175,6 +192,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
                 <FieldsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/bookings"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <BookingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/bookings/new"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <BookingsPage openCreateByDefault />
               </ProtectedRoute>
             }
           />

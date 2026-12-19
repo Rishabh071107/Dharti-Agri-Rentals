@@ -227,7 +227,34 @@ export default function FarmerDetailPage() {
               title="No bookings yet"
               description="Machinery booking history for this farmer will appear here once bookings are created."
             />
-          ) : null}
+          ) : (
+            <Table
+              columns={[
+                { key: 'bookingNumber', header: 'Booking #' },
+                {
+                  key: 'category',
+                  header: 'Equipment',
+                  render: (row) => row.machineryCategory?.name || '—',
+                },
+                {
+                  key: 'requestedArea',
+                  header: 'Requested Area',
+                  render: (row) => `${row.requestedArea} ${row.areaUnit}`,
+                },
+                {
+                  key: 'preferredDate',
+                  header: 'Preferred Date',
+                  render: (row) => new Date(row.preferredDate).toLocaleDateString('en-IN'),
+                },
+                {
+                  key: 'status',
+                  header: 'Status',
+                  render: (row) => <Badge variant="info">{row.status}</Badge>,
+                },
+              ]}
+              data={bookings}
+            />
+          )}
         </Card>
       </div>
 

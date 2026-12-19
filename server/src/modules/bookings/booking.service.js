@@ -1,0 +1,305 @@
+import crypto from 'node:crypto';
+import prisma from '../../config/prisma.js';
+import AppError from '../../utils/AppError.js';
+import { SAFE_USER_SELECT } from '../../middleware/auth.middleware.js';
+import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
+
+const BOOKING_INCLUDE = {
+  farmer: {
+    include: {
+      user: { select: SAFE_USER_SELECT },
+    },
+  },
+  field: true,
+  machineryCategory: true,
+  requestedMachine: true,
+  reviewedBy: { select: SAFE_USER_SELECT },
+};
+
+function generateBookingNumber() {
+  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
+  return `BKG-${datePart}-${suffix}`;
+}
+
+async function resolveActorFarmerProfile(userId) {
+  const profile = await prisma.farmerProfile.findUnique({ where: { userId } });
+  if (!profile) {
+    throw new AppError('Farmer profile not found for this account', 404);
+  }
+  return profile;
+}
+
+function assertBookingAccess(booking, actor) {
+  if (actor.role === 'FARMER' && booking.farmer?.userId !== actor.id) {
+    throw new AppError('You do not have permission to access another farmer booking', 403);
+  }
+}
+
+export async function listBookings(query = {}, actor) {
+  const { page, limit, skip } = parsePagination(query, { defaultLimit: 10, maxLimit: 100 });
+  const where = {};
+
+  if (actor.role === 'FARMER') {
+    const actorProfile = await resolveActorFarmerProfile(actor.id);
+    where.farmerId = actorProfile.id;
+  } else if (query.farmerId) {
+    where.farmerId = query.farmerId;
+  }
+
+  if (query.status) {
+    where.status = query.status;
+  }
+
+  if (query.machineryCategoryId) {
+    where.machineryCategoryId = query.machineryCategoryId;
+  }
+
+  if (query.fromDate || query.toDate) {
+    where.preferredDate = {};
+    if (query.fromDate) where.preferredDate.gte = new Date(query.fromDate);
+    if (query.toDate) where.preferredDate.lte = new Date(query.toDate);
+  }
+
+  if (query.search) {
+    where.OR = [
+      { bookingNumber: { contains: query.search, mode: 'insensitive' } },
+      { locationDescription: { contains: query.search, mode: 'insensitive' } },
+      { farmer: { farmerCode: { contains: query.search, mode: 'insensitive' } } },
+      { farmer: { user: { name: { contains: query.search, mode: 'insensitive' } } } },
+    ];
+  }
+
+  const [items, total] = await Promise.all([
+    prisma.booking.findMany({
+      where,
+      include: BOOKING_INCLUDE,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.booking.count({ where }),
+  ]);
+
+  return {
+    items,
+    pagination: buildPaginationMeta({ page, limit, total }),
+  };
+}
+
+export async function createBooking(data, actor) {
+  let targetFarmerId = data.farmerId;
+
+  if (actor.role === 'FARMER') {
+    const actorProfile = await resolveActorFarmerProfile(actor.id);
+    if (targetFarmerId && targetFarmerId !== actorProfile.id) {
+      throw new AppError('Farmers can only create bookings for themselves', 403);
+    }
+    targetFarmerId = actorProfile.id;
+  } else if (!targetFarmerId) {
+    throw new AppError('farmerId is required when creating a booking as staff', 400);
+  }
+
+  const farmer = await prisma.farmerProfile.findUnique({ where: { id: targetFarmerId } });
+  if (!farmer || !farmer.isActive) {
+    throw new AppError('Active farmer profile is required to create a booking', 400);
+  }
+
+  if (data.fieldId) {
+    const field = await prisma.farmerField.findUnique({ where: { id: data.fieldId } });
+    if (!field || !field.isActive) {
+      throw new AppError('Selected field not found or inactive', 404);
+    }
+    if (field.farmerId !== targetFarmerId) {
+      throw new AppError('Selected field does not belong to the specified farmer', 400);
+    }
+  }
+
+  const category = await prisma.machineryCategory.findUnique({
+    where: { id: data.machineryCategoryId },
+  });
+  if (!category || !category.isActive) {
+    throw new AppError('Valid active machinery category is required', 400);
+  }
+
+  if (data.requestedMachineId) {
+    const machine = await prisma.machinery.findUnique({
+      where: { id: data.requestedMachineId },
+    });
+    if (!machine || machine.categoryId !== data.machineryCategoryId) {
+      throw new AppError('Requested machine does not match selected machinery category', 400);
+    }
+  }
+
+  const preferredDate = new Date(data.preferredDate);
+  if (Number.isNaN(preferredDate.getTime())) {
+    throw new AppError('Valid preferredDate is required', 400);
+  }
+
+  return prisma.booking.create({
+    data: {
+      bookingNumber: generateBookingNumber(),
+      farmerId: targetFarmerId,
+      fieldId: data.fieldId || null,
+      machineryCategoryId: data.machineryCategoryId,
+      requestedMachineId: data.requestedMachineId || null,
+      requestedArea: data.requestedArea,
+      areaUnit: data.areaUnit,
+      preferredDate,
+      preferredStartTime: data.preferredStartTime ? new Date(data.preferredStartTime) : null,
+      preferredEndTime: data.preferredEndTime ? new Date(data.preferredEndTime) : null,
+      locationDescription: data.locationDescription,
+      notes: data.notes || null,
+      status: 'PENDING',
+    },
+    include: BOOKING_INCLUDE,
+  });
+}
+
+export async function getBookingById(id, actor) {
+  const booking = await prisma.booking.findUnique({
+    where: { id },
+    include: BOOKING_INCLUDE,
+  });
+
+  if (!booking) {
+    throw new AppError('Booking not found', 404);
+  }
+
+  assertBookingAccess(booking, actor);
+  return booking;
+}
+
+export async function updateBooking(id, data, actor) {
+  const existing = await prisma.booking.findUnique({
+    where: { id },
+    include: BOOKING_INCLUDE,
+  });
+
+  if (!existing) {
+    throw new AppError('Booking not found', 404);
+  }
+
+  assertBookingAccess(existing, actor);
+
+  if (existing.status !== 'PENDING') {
+    throw new AppError('Only PENDING bookings can be edited', 409);
+  }
+
+  if (data.fieldId) {
+    const field = await prisma.farmerField.findUnique({ where: { id: data.fieldId } });
+    if (!field || field.farmerId !== existing.farmerId) {
+      throw new AppError('Selected field does not belong to this farmer', 400);
+    }
+  }
+
+  return prisma.booking.update({
+    where: { id },
+    data: {
+      ...(data.fieldId !== undefined ? { fieldId: data.fieldId } : {}),
+      ...(data.machineryCategoryId !== undefined
+        ? { machineryCategoryId: data.machineryCategoryId }
+        : {}),
+      ...(data.requestedMachineId !== undefined
+        ? { requestedMachineId: data.requestedMachineId }
+        : {}),
+      ...(data.requestedArea !== undefined ? { requestedArea: data.requestedArea } : {}),
+      ...(data.areaUnit !== undefined ? { areaUnit: data.areaUnit } : {}),
+      ...(data.preferredDate !== undefined
+        ? { preferredDate: new Date(data.preferredDate) }
+        : {}),
+      ...(data.preferredStartTime !== undefined
+        ? {
+            preferredStartTime: data.preferredStartTime
+              ? new Date(data.preferredStartTime)
+              : null,
+          }
+        : {}),
+      ...(data.preferredEndTime !== undefined
+        ? {
+            preferredEndTime: data.preferredEndTime ? new Date(data.preferredEndTime) : null,
+          }
+        : {}),
+      ...(data.locationDescription !== undefined
+        ? { locationDescription: data.locationDescription }
+        : {}),
+      ...(data.notes !== undefined ? { notes: data.notes } : {}),
+    },
+    include: BOOKING_INCLUDE,
+  });
+}
+
+export async function approveBooking(id, actor) {
+  const existing = await prisma.booking.findUnique({ where: { id } });
+  if (!existing) {
+    throw new AppError('Booking not found', 404);
+  }
+
+  if (existing.status !== 'PENDING') {
+    throw new AppError(`Cannot approve booking in ${existing.status} status`, 409);
+  }
+
+  return prisma.booking.update({
+    where: { id },
+    data: {
+      status: 'APPROVED',
+      reviewedById: actor.id,
+      reviewedAt: new Date(),
+      rejectionReason: null,
+    },
+    include: BOOKING_INCLUDE,
+  });
+}
+
+export async function rejectBooking(id, rejectionReason, actor) {
+  const existing = await prisma.booking.findUnique({ where: { id } });
+  if (!existing) {
+    throw new AppError('Booking not found', 404);
+  }
+
+  if (existing.status !== 'PENDING') {
+    throw new AppError(`Cannot reject booking in ${existing.status} status`, 409);
+  }
+
+  return prisma.booking.update({
+    where: { id },
+    data: {
+      status: 'REJECTED',
+      rejectionReason,
+      reviewedById: actor.id,
+      reviewedAt: new Date(),
+    },
+    include: BOOKING_INCLUDE,
+  });
+}
+
+export async function cancelBooking(id, actor) {
+  const existing = await prisma.booking.findUnique({
+    where: { id },
+    include: BOOKING_INCLUDE,
+  });
+
+  if (!existing) {
+    throw new AppError('Booking not found', 404);
+  }
+
+  assertBookingAccess(existing, actor);
+
+  const cancellableByFarmer = existing.status === 'PENDING';
+  const cancellableByStaff = existing.status === 'PENDING' || existing.status === 'APPROVED';
+
+  if (actor.role === 'FARMER' && !cancellableByFarmer) {
+    throw new AppError('Farmers can only cancel PENDING bookings', 409);
+  }
+  if (actor.role !== 'FARMER' && !cancellableByStaff) {
+    throw new AppError(`Cannot cancel booking in ${existing.status} status`, 409);
+  }
+
+  return prisma.booking.update({
+    where: { id },
+    data: {
+      status: 'CANCELLED',
+    },
+    include: BOOKING_INCLUDE,
+  });
+}

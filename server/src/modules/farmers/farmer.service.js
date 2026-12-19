@@ -192,6 +192,13 @@ export async function getFarmerBookings(id, actor) {
   }
 
   assertFarmerAccess(farmer, actor);
-  // Booking model is introduced in Phase A4
-  return [];
+  return prisma.booking.findMany({
+    where: { farmerId: id },
+    include: {
+      field: true,
+      machineryCategory: true,
+      requestedMachine: true,
+    },
+    orderBy: { createdAt: 'desc' },
+  });
 }

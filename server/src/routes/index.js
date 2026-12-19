@@ -7,6 +7,7 @@ import paymentRoutes from '../modules/payments/payment.routes.js';
 import maintenanceRoutes from '../modules/maintenance/maintenance.routes.js';
 import fuelRoutes from '../modules/fuel/fuel.routes.js';
 import payrollRoutes from '../modules/payroll/payroll.routes.js';
+import subsidyRoutes from '../modules/subsidies/subsidy.routes.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
 
 const router = Router();
@@ -38,5 +39,6 @@ router.use('/payments', paymentRoutes);
 router.use('/maintenance', maintenanceRoutes);
 router.use('/fuel', fuelRoutes);
 router.use('/payroll', payrollRoutes);
+router.use('/subsidies', subsidyRoutes);
 
 export default router;

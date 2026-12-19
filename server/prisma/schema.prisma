@@ -34,6 +34,7 @@ model User {
   recordedFuel        FuelRecord[]        @relation("FuelRecordedBy")
   createdPayrolls     PayrollRecord[]     @relation("PayrollCreatedBy")
   approvedPayrolls    PayrollRecord[]     @relation("PayrollApprovedBy")
+  createdSubsidies    SubsidyApplication[] @relation("SubsidyCreatedBy")
   auditLogs           AuditLog[]
 
   @@index([role])
@@ -94,6 +95,7 @@ model Invoice {
   createdBy User?         @relation("InvoiceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   items     InvoiceItem[]
   payments  Payment[]
+  subsidies SubsidyApplication[]
 
   @@index([jobId])
   @@index([farmerId])
@@ -263,6 +265,49 @@ model PayrollItem {
 
   @@index([payrollRecordId])
   @@index([jobId])
+}
+
+enum SubsidyStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  RECEIVED
+}
+
+model SubsidyApplication {
+  id                    String        @id @default(uuid())
+  applicationNumber     String        @unique
+  externalReference     String?
+  farmerId              String?
+  farmerNameSnapshot    String?
+  invoiceId             String?
+  machineryId           String?
+  machineryNameSnapshot String?
+  schemeName            String
+  eligibleCost          Decimal       @db.Decimal(12, 2)
+  subsidyPercentage     Decimal?      @db.Decimal(5, 2)
+  appliedAmount         Decimal       @db.Decimal(12, 2)
+  approvedAmount        Decimal?      @db.Decimal(12, 2)
+  receivedAmount        Decimal       @default(0) @db.Decimal(12, 2)
+  applicationDate       DateTime?
+  approvalDate          DateTime?
+  receivedDate          DateTime?
+  status                SubsidyStatus @default(DRAFT)
+  documents             Json?
+  remarks               String?
+  createdById           String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  invoice   Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  createdBy User?    @relation("SubsidyCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([machineryId])
+  @@index([farmerId])
+  @@index([invoiceId])
+  @@index([status])
 }
 
 model AuditLog {

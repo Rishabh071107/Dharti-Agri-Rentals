@@ -8,6 +8,7 @@ import machineryRoutes from '../modules/machinery/machinery.routes.js';
 import bookingRoutes from '../modules/bookings/booking.routes.js';
 import schedulingRoutes from '../modules/scheduling/scheduling.routes.js';
 import jobRoutes from '../modules/jobs/job.routes.js';
+import operationsRoutes from '../modules/operations/operations.routes.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
 
 const router = Router();
@@ -40,5 +41,6 @@ router.use('/machinery', machineryRoutes);
 router.use('/bookings', bookingRoutes);
 router.use('/scheduling', schedulingRoutes);
 router.use('/jobs', jobRoutes);
+router.use('/operations', operationsRoutes);
 
 export default router;

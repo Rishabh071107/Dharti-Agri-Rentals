@@ -14,6 +14,7 @@ import BookingsPage from './pages/bookings/BookingsPage';
 import SchedulingPage from './pages/scheduling/SchedulingPage';
 import JobsPage from './pages/jobs/JobsPage';
 import OperatorDashboardPage from './pages/operator/OperatorDashboardPage';
+import OperationalDashboardPage from './pages/dashboard/OperationalDashboardPage';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { Card, Badge, Loader } from './components/ui';
 import { ROLES, getDashboardRouteForRole } from './config/navigation';
@@ -62,6 +63,14 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
+          <Route
+            path="/owner/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
+                <OperationalDashboardPage title="Owner Overview" />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/owner/farmers"
             element={
@@ -131,6 +140,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.OWNER]}>
                 <RoleWorkspacePlaceholder title="Owner Workspace" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+                <OperationalDashboardPage title="Manager Overview" />
               </ProtectedRoute>
             }
           />
@@ -227,6 +244,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
                 <OperatorDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.FARMER]}>
+                <OperationalDashboardPage title="My Dashboard" />
               </ProtectedRoute>
             }
           />

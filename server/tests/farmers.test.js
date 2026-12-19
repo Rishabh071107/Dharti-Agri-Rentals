@@ -116,7 +116,7 @@ describe('Phase A1 — Farmer Management', () => {
         email: 'a1.farmer2@dhartiagri.local',
         phone: '9123456789',
         address: 'Lane 2',
-        village: 'Devgarh',
+        village: 'A1UniqueVillage',
         district: 'Ujjain',
         state: 'Madhya Pradesh',
       },
@@ -153,7 +153,7 @@ describe('Phase A1 — Farmer Management', () => {
     assert.equal(byPhone.body.data.length, 1);
     assert.equal(byPhone.body.data[0].id, farmer1ProfileId);
 
-    const byVillage = await api('/farmers?village=Devgarh', { token: managerToken });
+    const byVillage = await api('/farmers?village=A1UniqueVillage', { token: managerToken });
     assert.equal(byVillage.status, 200);
     assert.equal(byVillage.body.data.length, 1);
     assert.equal(byVillage.body.data[0].id, farmer2ProfileId);

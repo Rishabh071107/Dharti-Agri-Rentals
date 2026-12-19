@@ -4,6 +4,7 @@ import authRoutes from '../modules/auth/auth.routes.js';
 import rbacRoutes from './rbac.routes.js';
 import invoiceRoutes from '../modules/invoices/invoice.routes.js';
 import paymentRoutes from '../modules/payments/payment.routes.js';
+import maintenanceRoutes from '../modules/maintenance/maintenance.routes.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
 
 const router = Router();
@@ -32,5 +33,6 @@ router.use('/auth', authRoutes);
 router.use('/rbac', rbacRoutes);
 router.use('/invoices', invoiceRoutes);
 router.use('/payments', paymentRoutes);
+router.use('/maintenance', maintenanceRoutes);
 
 export default router;

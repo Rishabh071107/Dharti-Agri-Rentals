@@ -26,10 +26,12 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  operatorProfile  OperatorProfile?
-  createdInvoices  Invoice[]        @relation("InvoiceCreatedBy")
-  recordedPayments Payment[]        @relation("PaymentRecordedBy")
-  auditLogs        AuditLog[]
+  operatorProfile     OperatorProfile?
+  createdInvoices     Invoice[]           @relation("InvoiceCreatedBy")
+  recordedPayments    Payment[]           @relation("PaymentRecordedBy")
+  createdMaintenance  MaintenanceRecord[] @relation("MaintenanceCreatedBy")
+  assignedMaintenance MaintenanceRecord[] @relation("MaintenanceMechanic")
+  auditLogs           AuditLog[]
 
   @@index([role])
 }
@@ -137,6 +139,45 @@ model Payment {
   @@index([invoiceId])
   @@index([paidAt])
   @@index([recordedById])
+}
+
+enum MaintenanceStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model MaintenanceRecord {
+  id                    String            @id @default(uuid())
+  machineryId           String
+  machineryNameSnapshot String
+  machineCodeSnapshot   String?
+  maintenanceType       String
+  description           String
+  scheduledDate         DateTime?
+  nextServiceDate       DateTime?
+  startedAt             DateTime?
+  completedAt           DateTime?
+  cost                  Decimal?          @db.Decimal(12, 2)
+  partsReplaced         String?
+  serviceProvider       String?
+  status                MaintenanceStatus @default(SCHEDULED)
+  assignedMechanicId    String?
+  performedBy           String?
+  notes                 String?
+  createdById           String?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  assignedMechanic User? @relation("MaintenanceMechanic", fields: [assignedMechanicId], references: [id], onDelete: SetNull)
+  createdBy        User? @relation("MaintenanceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([machineryId])
+  @@index([status])
+  @@index([scheduledDate])
+  @@index([nextServiceDate])
+  @@index([assignedMechanicId])
 }
 
 model AuditLog {

@@ -269,7 +269,86 @@ async function main() {
     }
   }
 
-  console.log('Seeded 5 development role accounts, 4 sample invoices, and 3 sample payments successfully.');
+  const mechanicUser = await prisma.user.findUnique({
+    where: { email: 'mechanic@dhartiagri.local' },
+  });
+
+  if (managerUser && mechanicUser) {
+    const sampleMaintenance = [
+      {
+        id: '00000000-0000-4000-8000-000000009001',
+        machineryId: 'seed-mach-9001',
+        machineryNameSnapshot: 'John Deere 5050D Tractor',
+        machineCodeSnapshot: 'TR-9001',
+        maintenanceType: 'BREAKDOWN',
+        description: 'Hydraulic pump seal leak repair',
+        scheduledDate: new Date('2026-12-19T09:00:00.000Z'),
+        startedAt: new Date('2026-12-19T09:30:00.000Z'),
+        status: 'IN_PROGRESS',
+        serviceProvider: 'Kisan Agro Workshop',
+        assignedMechanicId: mechanicUser.id,
+        createdById: managerUser.id,
+        notes: 'Machine unavailable for allocation until hydraulic pressure test passes.',
+      },
+      {
+        id: '00000000-0000-4000-8000-000000009002',
+        machineryId: 'seed-mach-9002',
+        machineryNameSnapshot: 'Mahindra 575 DI',
+        machineCodeSnapshot: 'TR-9002',
+        maintenanceType: 'ROUTINE_SERVICE',
+        description: '500-hour clutch and brake inspection (Overdue)',
+        scheduledDate: new Date('2026-12-15T10:00:00.000Z'),
+        status: 'SCHEDULED',
+        serviceProvider: 'In-House Bay 1',
+        assignedMechanicId: mechanicUser.id,
+        createdById: managerUser.id,
+      },
+      {
+        id: '00000000-0000-4000-8000-000000009003',
+        machineryId: 'seed-mach-9003',
+        machineryNameSnapshot: 'Swaraj 744 FE Harvester',
+        machineCodeSnapshot: 'HV-9003',
+        maintenanceType: 'INSPECTION',
+        description: 'Pre-harvest cutter bar alignment check',
+        scheduledDate: new Date('2026-12-26T08:00:00.000Z'),
+        status: 'SCHEDULED',
+        serviceProvider: 'In-House Bay 2',
+        assignedMechanicId: mechanicUser.id,
+        createdById: managerUser.id,
+      },
+      {
+        id: '00000000-0000-4000-8000-000000009004',
+        machineryId: 'seed-mach-9001',
+        machineryNameSnapshot: 'John Deere 5050D Tractor',
+        machineCodeSnapshot: 'TR-9001',
+        maintenanceType: 'OIL_CHANGE',
+        description: 'Engine oil & primary fuel filter replacement',
+        scheduledDate: new Date('2026-11-20T09:00:00.000Z'),
+        startedAt: new Date('2026-11-20T09:15:00.000Z'),
+        completedAt: new Date('2026-11-20T12:00:00.000Z'),
+        nextServiceDate: new Date('2027-02-20T00:00:00.000Z'),
+        cost: '3250.00',
+        partsReplaced: '15W40 Engine Oil (8L), Oil Filter, Fuel Filter',
+        serviceProvider: 'Kisan Agro Workshop',
+        performedBy: mechanicUser.name,
+        status: 'COMPLETED',
+        assignedMechanicId: mechanicUser.id,
+        createdById: managerUser.id,
+      },
+    ];
+
+    for (const rec of sampleMaintenance) {
+      await prisma.maintenanceRecord.upsert({
+        where: { id: rec.id },
+        update: {},
+        create: rec,
+      });
+    }
+  }
+
+  console.log(
+    'Seeded 5 development role accounts, 4 sample invoices, 3 sample payments, and 4 maintenance records successfully.'
+  );
 }
 
 main()

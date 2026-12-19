@@ -22,6 +22,9 @@ export const JOB_INCLUDE = {
     include: { user: { select: SAFE_USER_SELECT } },
   },
   verifiedBy: { select: SAFE_USER_SELECT },
+  evidence: {
+    orderBy: { createdAt: 'desc' },
+  },
 };
 
 const ACTIVE_JOB_STATUSES = ['ASSIGNED', 'ACCEPTED', 'IN_PROGRESS', 'SUBMITTED'];
@@ -280,6 +283,181 @@ export async function reassignJob(id, data) {
         scheduledStart,
         scheduledEnd,
         ...(data.managerNotes !== undefined ? { managerNotes: data.managerNotes } : {}),
+      },
+      include: JOB_INCLUDE,
+    });
+  });
+}
+
+function assertOperatorExecutionAccess(job, actor) {
+  if (actor.role === 'OPERATOR' && job.operator?.userId !== actor.id) {
+    throw new AppError('You do not have permission to execute an unassigned job', 403);
+  }
+}
+
+export async function startJob(id, data, actor) {
+  const existing = await prisma.job.findUnique({
+    where: { id },
+    include: JOB_INCLUDE,
+  });
+  if (!existing) {
+    throw new AppError('Job not found', 404);
+  }
+
+  assertOperatorExecutionAccess(existing, actor);
+
+  if (existing.status !== 'ASSIGNED' && existing.status !== 'ACCEPTED') {
+    throw new AppError(`Cannot start job in ${existing.status} status`, 409);
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.booking.update({
+      where: { id: existing.bookingId },
+      data: { status: 'IN_PROGRESS' },
+    });
+
+    return tx.job.update({
+      where: { id },
+      data: {
+        status: 'IN_PROGRESS',
+        actualStart: existing.actualStart || new Date(),
+        ...(data.initialMeterReading !== undefined
+          ? { initialMeterReading: data.initialMeterReading }
+          : {}),
+        ...(data.operatorNotes !== undefined ? { operatorNotes: data.operatorNotes } : {}),
+      },
+      include: JOB_INCLUDE,
+    });
+  });
+}
+
+export async function completeJob(id, data, actor) {
+  const existing = await prisma.job.findUnique({
+    where: { id },
+    include: JOB_INCLUDE,
+  });
+  if (!existing) {
+    throw new AppError('Job not found', 404);
+  }
+
+  assertOperatorExecutionAccess(existing, actor);
+
+  if (existing.status !== 'IN_PROGRESS') {
+    throw new AppError(`Only IN_PROGRESS jobs can be submitted for completion (current: ${existing.status})`, 409);
+  }
+
+  if (
+    existing.initialMeterReading !== null &&
+    data.finalMeterReading !== null &&
+    data.finalMeterReading !== undefined &&
+    Number(data.finalMeterReading) < Number(existing.initialMeterReading)
+  ) {
+    throw new AppError('Final meter reading cannot be less than initial meter reading', 400);
+  }
+
+  return prisma.job.update({
+    where: { id },
+    data: {
+      status: 'SUBMITTED',
+      actualEnd: new Date(),
+      ...(data.finalMeterReading !== undefined ? { finalMeterReading: data.finalMeterReading } : {}),
+      completedArea: data.completedArea,
+      actualWorkingHours: data.actualWorkingHours,
+      ...(data.operatorNotes !== undefined ? { operatorNotes: data.operatorNotes } : {}),
+    },
+    include: JOB_INCLUDE,
+  });
+}
+
+export async function addJobEvidence(id, { file, evidenceType = 'COMPLETION', notes }, actor) {
+  if (!file) {
+    throw new AppError('Evidence image file is required', 400);
+  }
+
+  const existing = await prisma.job.findUnique({
+    where: { id },
+    include: JOB_INCLUDE,
+  });
+  if (!existing) {
+    throw new AppError('Job not found', 404);
+  }
+
+  assertOperatorExecutionAccess(existing, actor);
+
+  const evidence = await prisma.jobEvidence.create({
+    data: {
+      jobId: id,
+      evidenceType: ['BEFORE', 'AFTER', 'COMPLETION'].includes(evidenceType)
+        ? evidenceType
+        : 'COMPLETION',
+      fileUrl: `/api/v1/jobs/${id}/evidence`,
+      fileName: file.filename,
+      mimeType: file.mimetype,
+      fileSize: file.size,
+      notes: notes || null,
+      uploadedById: actor.id,
+    },
+  });
+
+  return prisma.jobEvidence.update({
+    where: { id: evidence.id },
+    data: { fileUrl: `/api/v1/jobs/${id}/evidence/${evidence.id}/file` },
+  });
+}
+
+export async function getJobEvidenceFile(jobId, evidenceId, actor) {
+  const job = await prisma.job.findUnique({
+    where: { id: jobId },
+    include: JOB_INCLUDE,
+  });
+  if (!job) {
+    throw new AppError('Job not found', 404);
+  }
+
+  assertJobAccess(job, actor);
+
+  const evidence = await prisma.jobEvidence.findFirst({
+    where: { id: evidenceId, jobId },
+  });
+  if (!evidence) {
+    throw new AppError('Evidence not found', 404);
+  }
+
+  return evidence;
+}
+
+export async function verifyJob(id, { decision, verificationRemarks }, actor) {
+  const existing = await prisma.job.findUnique({
+    where: { id },
+    include: JOB_INCLUDE,
+  });
+  if (!existing) {
+    throw new AppError('Job not found', 404);
+  }
+
+  if (existing.status !== 'SUBMITTED') {
+    throw new AppError(`Only SUBMITTED jobs can be verified or disputed (current: ${existing.status})`, 409);
+  }
+
+  if (decision === 'DISPUTED' && (!verificationRemarks || !verificationRemarks.trim())) {
+    throw new AppError('Verification remarks are required when disputing a job', 400);
+  }
+
+  return prisma.$transaction(async (tx) => {
+    if (decision === 'VERIFIED') {
+      await tx.booking.update({
+        where: { id: existing.bookingId },
+        data: { status: 'COMPLETED' },
+      });
+    }
+
+    return tx.job.update({
+      where: { id },
+      data: {
+        status: decision,
+        verificationRemarks: verificationRemarks || null,
+        verifiedById: actor.id,
+        verifiedAt: new Date(),
       },
       include: JOB_INCLUDE,
     });

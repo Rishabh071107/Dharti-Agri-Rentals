@@ -18,6 +18,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Uploaded files
+server/uploads/
+
 # Prisma & PostgreSQL
 prisma/dev.db*
 *.sql

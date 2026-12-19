@@ -60,3 +60,25 @@ export const reassignJobSchema = z
     },
     { message: 'scheduledEnd must be after scheduledStart', path: ['scheduledEnd'] }
   );
+
+export const evidenceIdParamSchema = z.object({
+  id: z.string().uuid('Valid job ID is required'),
+  evidenceId: z.string().uuid('Valid evidence ID is required'),
+});
+
+export const startJobSchema = z.object({
+  initialMeterReading: z.coerce.number().min(0, 'Initial meter reading cannot be negative').optional().nullable(),
+  operatorNotes: z.string().trim().max(500).optional().nullable(),
+});
+
+export const completeJobSchema = z.object({
+  finalMeterReading: z.coerce.number().min(0, 'Final meter reading cannot be negative').optional().nullable(),
+  completedArea: z.coerce.number().positive('Actual completed area must be greater than zero'),
+  actualWorkingHours: z.coerce.number().positive('Actual working hours must be greater than zero'),
+  operatorNotes: z.string().trim().max(500).optional().nullable(),
+});
+
+export const verifyJobSchema = z.object({
+  decision: z.enum(['VERIFIED', 'DISPUTED']),
+  verificationRemarks: z.string().trim().max(500).optional().nullable(),
+});

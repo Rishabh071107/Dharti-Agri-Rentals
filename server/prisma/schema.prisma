@@ -57,6 +57,12 @@ enum JobStatus {
   CANCELLED
 }
 
+enum EvidenceType {
+  BEFORE
+  AFTER
+  COMPLETION
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -73,6 +79,7 @@ model User {
   reviewedBookings    Booking[]            @relation("BookingReviewer")
   approvedAllocations ScheduleAllocation[] @relation("AllocationApprover")
   verifiedJobs        Job[]                @relation("JobVerifier")
+  uploadedEvidence    JobEvidence[]        @relation("EvidenceUploader")
 
   @@index([role])
 }
@@ -253,6 +260,7 @@ model Job {
   finalMeterReading   Decimal?  @db.Decimal(10, 2)
   requestedArea       Decimal   @db.Decimal(10, 2)
   completedArea       Decimal?  @db.Decimal(10, 2)
+  actualWorkingHours  Decimal?  @db.Decimal(10, 2)
   areaUnit            AreaUnit  @default(ACRE)
   status              JobStatus @default(ASSIGNED)
   operatorNotes       String?
@@ -269,10 +277,29 @@ model Job {
   machinery  Machinery       @relation(fields: [machineryId], references: [id])
   operator   OperatorProfile @relation(fields: [operatorId], references: [id])
   verifiedBy User?           @relation("JobVerifier", fields: [verifiedById], references: [id])
+  evidence   JobEvidence[]
 
   @@index([farmerId])
   @@index([machineryId])
   @@index([operatorId])
   @@index([status])
   @@index([scheduledStart])
+}
+
+model JobEvidence {
+  id           String       @id @default(uuid())
+  jobId        String
+  evidenceType EvidenceType @default(COMPLETION)
+  fileUrl      String
+  fileName     String
+  mimeType     String
+  fileSize     Int
+  notes        String?
+  uploadedById String
+  createdAt    DateTime     @default(now())
+
+  job        Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  uploadedBy User @relation("EvidenceUploader", fields: [uploadedById], references: [id])
+
+  @@index([jobId])
 }

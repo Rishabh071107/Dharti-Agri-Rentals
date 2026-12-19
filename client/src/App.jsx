@@ -13,6 +13,7 @@ import MachineryDetailPage from './pages/machinery/MachineryDetailPage';
 import BookingsPage from './pages/bookings/BookingsPage';
 import SchedulingPage from './pages/scheduling/SchedulingPage';
 import JobsPage from './pages/jobs/JobsPage';
+import OperatorDashboardPage from './pages/operator/OperatorDashboardPage';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { Card, Badge, Loader } from './components/ui';
 import { ROLES, getDashboardRouteForRole } from './config/navigation';
@@ -206,10 +207,26 @@ export default function App() {
             }
           />
           <Route
+            path="/operator/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
+                <OperatorDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operator/history"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
+                <OperatorDashboardPage historyOnly />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/operator/*"
             element={
               <ProtectedRoute allowedRoles={[ROLES.OPERATOR]}>
-                <RoleWorkspacePlaceholder title="Operator Workspace" />
+                <OperatorDashboardPage />
               </ProtectedRoute>
             }
           />

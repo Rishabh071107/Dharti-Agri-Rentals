@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Briefcase, Plus, RefreshCw } from 'lucide-react';
+import { Briefcase, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import {
   Badge,
@@ -20,6 +20,7 @@ import {
   createJobFromBooking,
   getJobs,
   reassignJob,
+  verifyJob,
 } from '../../services/jobService';
 
 const JOB_STATUS_OPTIONS = [
@@ -88,6 +89,11 @@ export default function JobsPage() {
   const [reassignForm, setReassignForm] = useState({});
   const [reassignError, setReassignError] = useState('');
   const [reassigning, setReassigning] = useState(false);
+
+  const [verifyTarget, setVerifyTarget] = useState(null);
+  const [verifyRemarks, setVerifyRemarks] = useState('');
+  const [verifyError, setVerifyError] = useState('');
+  const [verifying, setVerifying] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -204,6 +210,25 @@ export default function JobsPage() {
       setReassignError(firstIssue || err.response?.data?.message || 'Failed to update assignment.');
     } finally {
       setReassigning(false);
+    }
+  }
+
+  async function handleVerifyDecision(decision) {
+    if (!verifyTarget) return;
+    setVerifyError('');
+    setVerifying(true);
+    try {
+      await verifyJob(verifyTarget.id, {
+        decision,
+        verificationRemarks: verifyRemarks.trim() || null,
+      });
+      setVerifyTarget(null);
+      setVerifyRemarks('');
+      await loadData();
+    } catch (err) {
+      setVerifyError(err.response?.data?.message || 'Failed to submit verification.');
+    } finally {
+      setVerifying(false);
     }
   }
 
@@ -374,17 +399,34 @@ export default function JobsPage() {
               {
                 key: 'actions',
                 header: 'Actions',
-                render: (row) =>
-                  (row.status === 'ASSIGNED' || row.status === 'ACCEPTED') && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      icon={RefreshCw}
-                      onClick={() => openReassignModal(row)}
-                    >
-                      Reassign
-                    </Button>
-                  ),
+                render: (row) => (
+                  <div className="flex items-center gap-xs">
+                    {(row.status === 'ASSIGNED' || row.status === 'ACCEPTED') && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        icon={RefreshCw}
+                        onClick={() => openReassignModal(row)}
+                      >
+                        Reassign
+                      </Button>
+                    )}
+                    {row.status === 'SUBMITTED' && (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        icon={ShieldCheck}
+                        onClick={() => {
+                          setVerifyTarget(row);
+                          setVerifyRemarks('');
+                          setVerifyError('');
+                        }}
+                      >
+                        Verify
+                      </Button>
+                    )}
+                  </div>
+                ),
               },
             ]}
             data={jobs}
@@ -555,6 +597,65 @@ export default function JobsPage() {
             onChange={(e) => setReassignForm((p) => ({ ...p, managerNotes: e.target.value }))}
           />
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(verifyTarget)}
+        title={`Verify Job ${verifyTarget?.jobNumber || ''}`}
+        onClose={() => setVerifyTarget(null)}
+        footer={
+          <>
+            <Button
+              variant="danger"
+              disabled={verifying}
+              onClick={() => handleVerifyDecision('DISPUTED')}
+            >
+              Dispute
+            </Button>
+            <Button
+              variant="primary"
+              loading={verifying}
+              onClick={() => handleVerifyDecision('VERIFIED')}
+            >
+              Approve &amp; Verify
+            </Button>
+          </>
+        }
+      >
+        {verifyTarget && (
+          <div className="flex flex-col gap-md">
+            {verifyError && (
+              <div className="auth-alert-error" role="alert">
+                {verifyError}
+              </div>
+            )}
+            <div className="text-sm">
+              <div>
+                <strong>Planned Area:</strong> {verifyTarget.requestedArea} {verifyTarget.areaUnit}
+              </div>
+              <div>
+                <strong>Actual Completed Area:</strong> {verifyTarget.completedArea}{' '}
+                {verifyTarget.areaUnit}
+              </div>
+              <div>
+                <strong>Actual Working Hours:</strong> {verifyTarget.actualWorkingHours} hrs
+              </div>
+              <div>
+                <strong>Meter Readings:</strong>{' '}
+                {verifyTarget.initialMeterReading ?? '—'} → {verifyTarget.finalMeterReading ?? '—'}
+              </div>
+              <div>
+                <strong>Evidence Attached:</strong> {verifyTarget.evidence?.length || 0} file(s)
+              </div>
+            </div>
+            <Textarea
+              id="verify-remarks"
+              label="Verification Remarks (required if disputing)"
+              value={verifyRemarks}
+              onChange={(e) => setVerifyRemarks(e.target.value)}
+            />
+          </div>
+        )}
       </Modal>
     </DashboardLayout>
   );

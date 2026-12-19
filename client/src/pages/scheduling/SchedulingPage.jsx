@@ -283,6 +283,7 @@ export default function SchedulingPage() {
             <Button
               type="submit"
               form="allocate-form"
+              variant="success"
               loading={submitting}
               disabled={!machineryId || !operatorId}
             >

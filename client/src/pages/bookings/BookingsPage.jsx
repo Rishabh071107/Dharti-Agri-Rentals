@@ -303,7 +303,7 @@ export default function BookingsPage({ openCreateByDefault = false }) {
             <>
               <Button
                 size="sm"
-                variant="primary"
+                variant="success"
                 icon={CheckCircle2}
                 onClick={() => handleApprove(row.id)}
               >

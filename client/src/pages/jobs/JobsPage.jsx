@@ -613,7 +613,7 @@ export default function JobsPage() {
               Dispute
             </Button>
             <Button
-              variant="primary"
+              variant="success"
               loading={verifying}
               onClick={() => handleVerifyDecision('VERIFIED')}
             >

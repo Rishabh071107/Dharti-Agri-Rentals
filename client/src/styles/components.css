@@ -1361,6 +1361,67 @@
   background-color: rgba(113, 75, 103, 0.08);
 }
 
+.searchable-select__option--custom {
+  color: var(--color-primary);
+  font-weight: 600;
+  border-top: 1px dashed var(--color-border);
+  margin-top: 2px;
+}
+
+.searchable-select__trigger--disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background-color: var(--color-surface-subtle, #f8f6f9);
+}
+
+.searchable-select__trigger-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.searchable-select__trigger-clear,
+.input-control__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.searchable-select__trigger-clear:hover,
+.input-control__clear:hover {
+  background-color: var(--color-surface-subtle, #efe9f2);
+  color: var(--color-text-primary);
+}
+
+.input-control-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.input-control--with-clear {
+  padding-right: 34px;
+}
+
+.input-control__clear {
+  position: absolute;
+  right: 8px;
+}
+
+.searchable-select__option--custom:hover {
+  background-color: var(--color-primary-light, #f3e9f1);
+}
+
 .searchable-select__option-label {
   overflow: hidden;
   text-overflow: ellipsis;

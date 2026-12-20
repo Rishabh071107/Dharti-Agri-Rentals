@@ -259,10 +259,11 @@ export async function getMaintenanceSummary({ user }) {
   const baseWhere = user.role === 'MECHANIC' ? { assignedMechanicId: user.id } : {};
   const now = new Date();
 
-  const [totalCount, inProgressCount, scheduledCount, overdueCount, costAgg] = await Promise.all([
+  const [totalCount, inProgressCount, scheduledCount, completedCount, overdueCount, costAgg] = await Promise.all([
     prisma.maintenanceRecord.count({ where: baseWhere }),
     prisma.maintenanceRecord.count({ where: { ...baseWhere, status: 'IN_PROGRESS' } }),
     prisma.maintenanceRecord.count({ where: { ...baseWhere, status: 'SCHEDULED' } }),
+    prisma.maintenanceRecord.count({ where: { ...baseWhere, status: 'COMPLETED' } }),
     prisma.maintenanceRecord.count({
       where: {
         ...baseWhere,
@@ -280,6 +281,7 @@ export async function getMaintenanceSummary({ user }) {
     totalRecords: totalCount,
     inProgress: inProgressCount,
     scheduled: scheduledCount,
+    completed: completedCount,
     overdue: overdueCount,
     totalCost: toFixedMoney(costAgg._sum.cost || 0) || '0.00',
   };

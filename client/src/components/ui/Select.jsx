@@ -1,5 +1,5 @@
 import { Children, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
 import FormField from './FormField';
 
 export default function Select({
@@ -10,6 +10,7 @@ export default function Select({
   hint,
   options = [],
   placeholder,
+  allowCustom = true,
   className = '',
   value = '',
   onChange,
@@ -61,6 +62,19 @@ export default function Select({
     () => normalizedOptions.find((opt) => String(opt.value) === String(value ?? '')) || null,
     [normalizedOptions, value]
   );
+
+  const trimmedSearch = searchTerm.trim();
+  const hasExactMatch = useMemo(() => {
+    if (!trimmedSearch) return true;
+    const lower = trimmedSearch.toLowerCase();
+    return normalizedOptions.some(
+      (opt) =>
+        String(opt.label ?? '').toLowerCase() === lower ||
+        String(opt.value ?? '').toLowerCase() === lower
+    );
+  }, [normalizedOptions, trimmedSearch]);
+
+  const showCustomOption = allowCustom && Boolean(trimmedSearch) && !hasExactMatch;
 
   useEffect(() => {
     if (!open) {
@@ -124,6 +138,8 @@ export default function Select({
       e.preventDefault();
       if (filteredOptions[highlightedIndex]) {
         selectValue(filteredOptions[highlightedIndex].value);
+      } else if (showCustomOption) {
+        selectValue(trimmedSearch);
       }
     } else if (e.key === 'Escape') {
       e.preventDefault();
@@ -131,11 +147,15 @@ export default function Select({
     }
   }
 
+  const hasCustomValue = !selectedOption && String(value ?? '').trim() !== '';
   const displayText = selectedOption
     ? selectedOption.label
+    : hasCustomValue
+    ? String(value)
     : placeholder || 'Select...';
   const isPlaceholderShown =
-    !selectedOption || (selectedOption.isPlaceholder && String(value ?? '') === '');
+    (!selectedOption && !hasCustomValue) ||
+    (selectedOption?.isPlaceholder && String(value ?? '') === '');
 
   return (
     <FormField id={id} label={label} required={required} error={error} hint={hint}>
@@ -151,16 +171,19 @@ export default function Select({
             className="searchable-select__native-required"
           />
         )}
-        <button
+        <div
           id={id}
-          type="button"
-          disabled={disabled}
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          aria-disabled={disabled}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-label={props['aria-label'] || label || placeholder || 'Select option'}
           className={`select-control searchable-select__trigger ${
             error ? 'select-control--error' : ''
-          } ${open ? 'searchable-select__trigger--open' : ''} ${className}`.trim()}
+          } ${open ? 'searchable-select__trigger--open' : ''} ${
+            disabled ? 'searchable-select__trigger--disabled' : ''
+          } ${className}`.trim()}
           style={props.style}
           onClick={() => !disabled && setOpen((prev) => !prev)}
           onKeyDown={handleTriggerKeyDown}
@@ -172,11 +195,27 @@ export default function Select({
           >
             {displayText}
           </span>
-          <ChevronDown
-            size={16}
-            className={`searchable-select__chevron ${open ? 'searchable-select__chevron--open' : ''}`}
-          />
-        </button>
+          <span className="searchable-select__trigger-actions">
+            {String(value ?? '') !== '' && !disabled && (
+              <button
+                type="button"
+                className="searchable-select__trigger-clear"
+                aria-label={`Clear ${label || 'selection'}`}
+                title="Clear"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  selectValue('');
+                }}
+              >
+                <X size={14} />
+              </button>
+            )}
+            <ChevronDown
+              size={16}
+              className={`searchable-select__chevron ${open ? 'searchable-select__chevron--open' : ''}`}
+            />
+          </span>
+        </div>
 
         {open && (
           <div className="searchable-select__menu" role="listbox" aria-labelledby={id}>
@@ -210,29 +249,45 @@ export default function Select({
             </div>
 
             <div className="searchable-select__options">
-              {filteredOptions.length === 0 ? (
+              {filteredOptions.length === 0 && !showCustomOption ? (
                 <div className="searchable-select__empty">No matching options</div>
               ) : (
-                filteredOptions.map((opt, idx) => {
-                  const isSelected = String(opt.value) === String(value ?? '');
-                  const isHighlighted = idx === highlightedIndex;
-                  return (
+                <>
+                  {filteredOptions.map((opt, idx) => {
+                    const isSelected = String(opt.value) === String(value ?? '');
+                    const isHighlighted = idx === highlightedIndex;
+                    return (
+                      <button
+                        key={`${String(opt.value)}-${idx}`}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        className={`searchable-select__option ${
+                          isSelected ? 'searchable-select__option--selected' : ''
+                        } ${isHighlighted ? 'searchable-select__option--highlighted' : ''}`}
+                        onMouseEnter={() => setHighlightedIndex(idx)}
+                        onClick={() => selectValue(opt.value)}
+                      >
+                        <span className="searchable-select__option-label">{opt.label}</span>
+                        {isSelected && <Check size={14} className="searchable-select__check" />}
+                      </button>
+                    );
+                  })}
+                  {showCustomOption && (
                     <button
-                      key={`${String(opt.value)}-${idx}`}
                       type="button"
                       role="option"
-                      aria-selected={isSelected}
-                      className={`searchable-select__option ${
-                        isSelected ? 'searchable-select__option--selected' : ''
-                      } ${isHighlighted ? 'searchable-select__option--highlighted' : ''}`}
-                      onMouseEnter={() => setHighlightedIndex(idx)}
-                      onClick={() => selectValue(opt.value)}
+                      aria-selected={false}
+                      className="searchable-select__option searchable-select__option--custom"
+                      onClick={() => selectValue(trimmedSearch)}
                     >
-                      <span className="searchable-select__option-label">{opt.label}</span>
-                      {isSelected && <Check size={14} className="searchable-select__check" />}
+                      <span className="searchable-select__option-label">
+                        <Plus size={13} style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }} />
+                        Use "{trimmedSearch}"
+                      </span>
                     </button>
-                  );
-                })
+                  )}
+                </>
               )}
             </div>
           </div>

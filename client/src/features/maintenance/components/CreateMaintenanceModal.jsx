@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, FormField, Input, Modal, Select, Textarea } from '../../../components/ui';
 import { createMaintenanceRecord, getMechanics } from '../maintenanceApi';
+import { getMachineryList } from '../../../services/machineryService';
 import { MAINTENANCE_TYPE_OPTIONS } from '../maintenanceUtils';
 
 const INITIAL_FORM = {
@@ -22,6 +23,7 @@ const INITIAL_FORM = {
 export default function CreateMaintenanceModal({ isOpen, onClose, onCreated }) {
   const [form, setForm] = useState(INITIAL_FORM);
   const [mechanics, setMechanics] = useState([]);
+  const [machineryList, setMachineryList] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -30,7 +32,21 @@ export default function CreateMaintenanceModal({ isOpen, onClose, onCreated }) {
     getMechanics()
       .then((res) => setMechanics(res.data || []))
       .catch(() => setMechanics([]));
+    getMachineryList({ limit: 100 })
+      .then((res) => setMachineryList(res.data || []))
+      .catch(() => setMachineryList([]));
   }, [isOpen]);
+
+  const handleMachinerySelect = (e) => {
+    const selectedId = e.target.value;
+    const selected = machineryList.find((m) => m.id === selectedId);
+    setForm((prev) => ({
+      ...prev,
+      machineryId: selectedId,
+      machineryName: selected?.name || selectedId || '',
+      machineCode: selected?.machineCode || '',
+    }));
+  };
 
   const handleChange = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -101,27 +117,16 @@ export default function CreateMaintenanceModal({ isOpen, onClose, onCreated }) {
         {error && <div className="alert alert--danger">{error}</div>}
 
         <div className="form-grid-2">
-          <FormField label="Machinery ID" required>
-            <Input
+          <FormField label="Machinery" required>
+            <Select
+              required
+              placeholder="Select machinery..."
               value={form.machineryId}
-              onChange={handleChange('machineryId')}
-              placeholder="e.g. mach-001"
-              required
-            />
-          </FormField>
-          <FormField label="Machine Code">
-            <Input
-              value={form.machineCode}
-              onChange={handleChange('machineCode')}
-              placeholder="e.g. TR-101"
-            />
-          </FormField>
-          <FormField label="Machinery Name" required>
-            <Input
-              value={form.machineryName}
-              onChange={handleChange('machineryName')}
-              placeholder="e.g. John Deere 5050D"
-              required
+              onChange={handleMachinerySelect}
+              options={machineryList.map((m) => ({
+                value: m.id,
+                label: `${m.name} (${m.machineCode}) — ${m.status}`,
+              }))}
             />
           </FormField>
           <FormField label="Maintenance Type" required>

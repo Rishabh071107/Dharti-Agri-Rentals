@@ -17,7 +17,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { getFarmers } from '../../services/farmerService';
 import { getFields } from '../../services/fieldService';
-import { getMachineryCategories, getMachineryList } from '../../services/machineryService';
+import { createMachineryCategory, getMachineryCategories, getMachineryList } from '../../services/machineryService';
 import { getOperationalDefaults } from '../../services/settingsService';
 import {
   approveBooking,
@@ -393,6 +393,28 @@ export default function BookingsPage({ openCreateByDefault = false }) {
     }
     setSubmitting(true);
     try {
+      let resolvedCategoryId = form.machineryCategoryId;
+      const isKnownCategory = categories.some((c) => c.id === resolvedCategoryId);
+      if (!isKnownCategory && resolvedCategoryId) {
+        const matchedByName = categories.find(
+          (c) => c.name.toLowerCase() === String(resolvedCategoryId).trim().toLowerCase()
+        );
+        if (matchedByName) {
+          resolvedCategoryId = matchedByName.id;
+        } else if (isStaff) {
+          const catRes = await createMachineryCategory({ name: String(resolvedCategoryId).trim() });
+          const newCat = catRes.data?.category;
+          if (newCat?.id) {
+            resolvedCategoryId = newCat.id;
+            setCategories((prev) => [...prev, newCat]);
+          }
+        } else {
+          setFormError('Please select an available machinery category from the list.');
+          setSubmitting(false);
+          return;
+        }
+      }
+
       const startIso =
         form.preferredDate && form.preferredStartTime
           ? new Date(`${form.preferredDate}T${form.preferredStartTime}`).toISOString()
@@ -405,7 +427,7 @@ export default function BookingsPage({ openCreateByDefault = false }) {
       const payload = {
         ...(isStaff ? { farmerId: form.farmerId } : {}),
         fieldId: form.fieldId || null,
-        machineryCategoryId: form.machineryCategoryId,
+        machineryCategoryId: resolvedCategoryId,
         requestedArea: Number(form.requestedArea),
         areaUnit: form.areaUnit,
         preferredDate: form.preferredDate,

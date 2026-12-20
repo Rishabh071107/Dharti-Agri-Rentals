@@ -177,6 +177,15 @@ export default function MaintenancePage() {
         </div>
         <div className="kpi-card">
           <div className="kpi-card__label">
+            <CheckCircle2 size={15} /> Completed
+          </div>
+          <div className="kpi-card__value" style={{ color: 'var(--color-success)' }}>
+            {summary?.completed ?? 0}
+          </div>
+          <div className="kpi-card__sub">Servicing finished</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-card__label">
             <AlertTriangle size={15} /> Overdue
           </div>
           <div className="kpi-card__value">{summary?.overdue ?? 0}</div>

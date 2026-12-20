@@ -10,6 +10,8 @@ export const SAFE_USER_SELECT = {
   phone: true,
   role: true,
   isActive: true,
+  avatarUrl: true,
+  lastLoginAt: true,
   createdAt: true,
   updatedAt: true,
 };

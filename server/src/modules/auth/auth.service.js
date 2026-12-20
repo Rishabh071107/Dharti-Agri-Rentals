@@ -70,7 +70,12 @@ export async function loginUser({ email, password }) {
     throw createAppError('Invalid email or password', 401);
   }
 
-  const { passwordHash: _removed, ...safeUser } = userWithHash;
+  const updatedUser = await prisma.user.update({
+    where: { id: userWithHash.id },
+    data: { lastLoginAt: new Date() },
+  });
+
+  const { passwordHash: _removed, ...safeUser } = updatedUser;
   const token = signAuthToken(safeUser);
   return { user: safeUser, token };
 }

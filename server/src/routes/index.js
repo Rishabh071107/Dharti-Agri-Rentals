@@ -17,6 +17,7 @@ import payrollRoutes from '../modules/payroll/payroll.routes.js';
 import subsidyRoutes from '../modules/subsidies/subsidy.routes.js';
 import analyticsRoutes from '../modules/analytics/analytics.routes.js';
 import notificationRoutes from '../modules/notifications/notification.routes.js';
+import settingsRoutes from '../modules/settings/settings.routes.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
 
 const router = Router();
@@ -58,5 +59,6 @@ router.use('/payroll', payrollRoutes);
 router.use('/subsidies', subsidyRoutes);
 router.use('/analytics', analyticsRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/settings', settingsRoutes);
 
 export default router;

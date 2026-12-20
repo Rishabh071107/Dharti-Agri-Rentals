@@ -71,6 +71,8 @@ model User {
   passwordHash String
   role         UserRole @default(FARMER)
   isActive     Boolean  @default(true)
+  avatarUrl    String?
+  lastLoginAt  DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -88,8 +90,10 @@ model User {
   createdPayrolls     PayrollRecord[]      @relation("PayrollCreatedBy")
   approvedPayrolls    PayrollRecord[]      @relation("PayrollApprovedBy")
   createdSubsidies    SubsidyApplication[] @relation("SubsidyCreatedBy")
-  auditLogs           AuditLog[]
-  notifications       Notification[]
+  auditLogs               AuditLog[]
+  notifications           Notification[]
+  notificationPreferences NotificationPreference[]
+  preference              UserPreference?
 
   @@index([role])
 }
@@ -628,4 +632,77 @@ model Notification {
 
   @@index([userId, isRead, createdAt])
   @@index([userId, dedupeKey])
+}
+
+model BusinessSettings {
+  id                       String   @id @default(uuid())
+  singletonKey             String   @unique @default("DEFAULT")
+  businessName             String   @default("Dharti Agri Rentals")
+  logoUrl                  String?
+  businessEmail            String?
+  businessPhone            String?
+  address                  String?
+  state                    String?
+  district                 String?
+  village                  String?
+  pinCode                  String?
+  description              String?
+  gstNumber                String?
+  currency                 String   @default("INR")
+  timezone                 String   @default("Asia/Kolkata")
+  workingDays              Json     @default("[\"MON\",\"TUE\",\"WED\",\"THU\",\"FRI\",\"SAT\"]")
+  openingTime              String   @default("06:00")
+  closingTime              String   @default("20:00")
+  breakDurationMinutes     Int      @default(30)
+  minBookingHours          Decimal  @default(1) @db.Decimal(6, 2)
+  maxBookingHours          Decimal  @default(12) @db.Decimal(6, 2)
+  cancellationCutoffHours  Int      @default(4)
+  bookingAdvanceHours      Int      @default(2)
+  requireManagerApproval   Boolean  @default(true)
+  defaultBufferMinutes     Int      @default(30)
+  travelBufferMinutes      Int      @default(15)
+  defaultAreaUnit          AreaUnit @default(ACRE)
+  bighaToAcreFactor        Decimal  @default(0.625) @db.Decimal(8, 4)
+  defaultPricingUnit       String   @default("ACRE")
+  defaultHourlyRate        Decimal? @db.Decimal(10, 2)
+  defaultAcreageRate       Decimal? @db.Decimal(10, 2)
+  defaultDailyRate         Decimal? @db.Decimal(10, 2)
+  categoryDefaultRates     Json?
+  acceptedPaymentMethods   Json     @default("[\"CASH\",\"UPI\",\"BANK_TRANSFER\"]")
+  upiId                    String?
+  bankInstructions         String?
+  paymentTerms             String?
+  defaultPaymentDueDays    Int      @default(7)
+  updatedById              String?
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+}
+
+model NotificationPreference {
+  id           String               @id @default(uuid())
+  userId       String
+  category     NotificationCategory
+  inAppEnabled Boolean              @default(true)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category])
+  @@index([userId])
+}
+
+model UserPreference {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  dateFormat           String   @default("DD/MM/YYYY")
+  timeFormat           String   @default("24h")
+  language             String   @default("en")
+  defaultDashboardView String   @default("OVERVIEW")
+  tableRowsPerPage     Int      @default(10)
+  theme                String   @default("LIGHT")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

@@ -1,6 +1,7 @@
 import prisma from '../../config/prisma.js';
 import AppError from '../../utils/AppError.js';
 import * as notificationService from '../notifications/notification.service.js';
+import { getOrCreateBusinessSettings } from '../settings/settings.service.js';
 import { SAFE_USER_SELECT } from '../../middleware/auth.middleware.js';
 
 export const DEFAULT_SHIFT_START_HOUR = 6; // 06:00
@@ -239,7 +240,8 @@ export async function confirmAllocation(data, actor) {
     );
   }
 
-  const bufferMinutes = data.bufferMinutes ?? 30;
+  const bizSettings = await getOrCreateBusinessSettings();
+  const bufferMinutes = data.bufferMinutes ?? bizSettings?.defaultBufferMinutes ?? 30;
   const { bufferedStart, bufferedEnd } = withBuffer(start, end, bufferMinutes);
 
   const allocation = await prisma.$transaction(async (tx) => {

@@ -29,6 +29,21 @@ export async function createNotification(
   });
   if (!targetUser) return null;
 
+  if (db.notificationPreference) {
+    const pref = await db.notificationPreference.findUnique({
+      where: {
+        userId_category: {
+          userId,
+          category,
+        },
+      },
+      select: { inAppEnabled: true },
+    });
+    if (pref && pref.inAppEnabled === false) {
+      return null;
+    }
+  }
+
   if (dedupeKey) {
     const existing = await db.notification.findFirst({
       where: { userId, dedupeKey },

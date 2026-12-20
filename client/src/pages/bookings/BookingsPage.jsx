@@ -18,6 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 import { getFarmers } from '../../services/farmerService';
 import { getFields } from '../../services/fieldService';
 import { getMachineryCategories, getMachineryList } from '../../services/machineryService';
+import { getOperationalDefaults } from '../../services/settingsService';
 import {
   approveBooking,
   cancelBooking,
@@ -109,6 +110,7 @@ export default function BookingsPage({ openCreateByDefault = false }) {
   const [fields, setFields] = useState([]);
   const [categories, setCategories] = useState([]);
   const [machineryList, setMachineryList] = useState([]);
+  const [opDefaults, setOpDefaults] = useState(null);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -159,6 +161,18 @@ export default function BookingsPage({ openCreateByDefault = false }) {
 
     getMachineryList({ limit: 100 })
       .then((res) => setMachineryList(res.data || []))
+      .catch(() => {});
+
+    getOperationalDefaults()
+      .then((res) => {
+        const defaults = res.data?.defaults || null;
+        setOpDefaults(defaults);
+        if (defaults?.defaultAreaUnit) {
+          setForm((prev) =>
+            prev.fieldId || prev.requestedArea ? prev : { ...prev, areaUnit: defaults.defaultAreaUnit }
+          );
+        }
+      })
       .catch(() => {});
 
     if (isStaff) {
@@ -248,15 +262,30 @@ export default function BookingsPage({ openCreateByDefault = false }) {
     const acreageRates = pool
       .map((m) => Number(m.acreageRate))
       .filter((n) => Number.isFinite(n) && n > 0);
+    if (acreageRates.length === 0) {
+      const catDefault = Number(opDefaults?.categoryDefaultRates?.[form.machineryCategoryId]?.acreageRate);
+      const globalDefault = Number(opDefaults?.defaultAcreageRate);
+      if (Number.isFinite(catDefault) && catDefault > 0) acreageRates.push(catDefault);
+      else if (Number.isFinite(globalDefault) && globalDefault > 0) acreageRates.push(globalDefault);
+    }
     const hourlyRates = pool
       .map((m) => Number(m.hourlyRate))
       .filter((n) => Number.isFinite(n) && n > 0);
+    if (hourlyRates.length === 0 && Number(opDefaults?.defaultHourlyRate) > 0) {
+      hourlyRates.push(Number(opDefaults.defaultHourlyRate));
+    }
     const dailyRates = pool
       .map((m) => Number(m.dailyRate))
       .filter((n) => Number.isFinite(n) && n > 0);
+    if (dailyRates.length === 0 && Number(opDefaults?.defaultDailyRate) > 0) {
+      dailyRates.push(Number(opDefaults.defaultDailyRate));
+    }
 
     const areaNum = Number(form.requestedArea);
-    const factor = STANDARD_ACRE_FACTORS[form.areaUnit];
+    const factor =
+      form.areaUnit === 'BIGHA' && Number(opDefaults?.bighaToAcreFactor) > 0
+        ? Number(opDefaults.bighaToAcreFactor)
+        : STANDARD_ACRE_FACTORS[form.areaUnit];
     const areaInAcres = Number.isFinite(areaNum) && areaNum > 0 && factor ? areaNum * factor : null;
     const durationHours = parseDurationHours(form.preferredStartTime, form.preferredEndTime);
 
